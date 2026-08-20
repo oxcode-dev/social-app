@@ -1,0 +1,31 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: social-node-app
+    depends_on:
+      - mongo
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 1337
+      MONGO_URI: mongodb://mongo:27017/social-node
+    ports:
+      - "1337:1337"
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: social-node-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: social-node
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  mongo_data:
