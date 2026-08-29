@@ -51,5 +51,8 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
   },
-  "include": ["src/**/*", "src/tests/auth"]
+  "include": ["src/**/*", "src/tests/auth"],
+  "ts-node": {
+    "esm": true
+  }
 }

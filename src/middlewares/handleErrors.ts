@@ -12,6 +12,9 @@ export const handleUnknownRoute = (req: express.Request, res: express.Response, 
 export const handleError = async (err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error(err.stack);
   res.status(err.status || 500).json({
+      error: err.message
+  });
+  res.status(err.status || 500).json({
     error: isProduction
       ? 'Internal Server Error' 
       : err.message

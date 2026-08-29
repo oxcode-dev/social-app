@@ -12,7 +12,6 @@ import cors from "cors"
 import compression from "compression";
 import { SocketServer } from "./config/socket.ts";
 import { Server } from "socket.io";
-import mongoSanitize from "express-mongo-sanitize";
 // import runSeed from "./db_temp.ts";
 
 const app: Application = express();
@@ -28,8 +27,6 @@ app.use(helmet());
 
 // Use 'dev' format for concise, color-coded console logs
 app.use(morgan('dev')); 
-
-app.use(mongoSanitize());
 
 /** Server Handling */
 const httpServer = http.createServer(app);
@@ -79,9 +76,9 @@ app.use(
   })
 );
 
-const PORT: number | string = 1337;
+const PORT: number | string = Number(process.env.PORT) || 8800;
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(
     `🟢 Server running in development mode on port ${PORT}`
   )

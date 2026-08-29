@@ -1,31 +1,69 @@
+# services:
+#   server:
+#     build:
+#       context: .
+#       dockerfile: Dockerfile
+#     environment:
+#       # NODE_ENV: production
+#       NODE_ENV: development
+#       PORT: 8800
+#       MONGO_URI: mongodb://mongo:27017/social_media
+#     ports:
+#       - 8800:8800
+
+#     depends_on:
+#       - mongo
+
+#     volumes:
+#       - .:/app
+#       - /app/node_modules
+
+#   mongo:
+#     image: mongo:8
+
+#     ports:
+#       - "27017:27017"
+
+#     volumes:
+#       - mongodb_data:/data/db
+
+
+# volumes:
+#   mongodb_data:
+
+version: '5.8'
+
 services:
+  # Node.js Application Configuration
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: social-node-app
+    build: .
+    container_name: social_node_app
+    ports:
+      - "8800:8800"
+    environment:
+      - NODE_ENV=development
+      - PORT=8800
+      - MONGO_URI=mongodb://mongo:27017/social_media
     depends_on:
       - mongo
-    env_file:
-      - .env
-    environment:
-      NODE_ENV: production
-      PORT: 1337
-      MONGO_URI: mongodb://mongo:27017/social-node
-    ports:
-      - "1337:1337"
-    restart: unless-stopped
+    networks:
+      - app-network
 
+  # MongoDB Configuration
   mongo:
-    image: mongo:7
-    container_name: social-node-mongo
-    restart: unless-stopped
+    image: mongo:latest
+    container_name: mongodb_db
     ports:
       - "27017:27017"
-    environment:
-      MONGO_INITDB_DATABASE: social-node
     volumes:
-      - mongo_data:/data/db
+      - mongo-data:/data/db
+    networks:
+      - app-network
 
+# Persist database data even if containers are stopped/removed
 volumes:
-  mongo_data:
+  mongo-data:
+
+networks:
+  app-network:
+    driver: bridge
