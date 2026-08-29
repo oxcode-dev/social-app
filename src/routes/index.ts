@@ -7,8 +7,6 @@ import { postsRouter } from './postRouter.ts';
 import { conversationRouter } from './conversationRoute.ts';
 import { userRouter } from './userRoute.ts';
 import { followingsRouter } from './followingsRoute.ts';
-import { Post } from '../models/post.ts';
-import { createNotification } from '../services/notificationService.ts';
 import { notificationRouter } from './notificationRoute.ts';
 
 
