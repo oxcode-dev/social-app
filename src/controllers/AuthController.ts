@@ -14,7 +14,9 @@ export const userRegistration = async (req: express.Request, res: express.Respon
 
     const userExists = await fetchUserByEmailOrUsername(email, username);
 
-    if(userExists) {
+    // return res.status(200).json({ users: userExists})
+
+    if(userExists && userExists.length > 0) {
         return res.status(400).json({ message: 'User already exists' });
     }
 
