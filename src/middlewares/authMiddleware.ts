@@ -19,8 +19,6 @@ const auth = async (req: any, res: express.Response, next: express.NextFunction)
 
     const token : string = authHeader.split(' ')[1] || '';
 
-    // const token : string = '';
-
     try {
         
         const decoded = jwt.verify(
@@ -28,10 +26,7 @@ const auth = async (req: any, res: express.Response, next: express.NextFunction)
             JWT_SECRET
         ) as DataStoredInToken;
 
-        // req.user = await User.findById('699f80cf00d4b770db122aa5').select('-password');
         req.user = await User.findById(decoded.id).select('-password');
-        // req.user = decoded;
-        
 
         next();
     } catch (error) {
