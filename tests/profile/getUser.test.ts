@@ -41,7 +41,7 @@ describe("Get User Profile", () => {
         // expect(u).toHaveProperty("bio");
     });
 
-    it("returns 400 when the user does not exist (service returns null)", async () => {
+    it("returns 404 when the user does not exist (service returns null)", async () => {
         vi.spyOn(userServices, "fetchUserById").mockResolvedValueOnce(null as any);
         user = await registerUserTest();
 
@@ -50,7 +50,7 @@ describe("Get User Profile", () => {
             .get("/api/profile")
             .set("Authorization", `Bearer ${user.token}`);
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(404);
         // expect(response.body).toHaveProperty("msg", "User does not exist.");
     });
 });

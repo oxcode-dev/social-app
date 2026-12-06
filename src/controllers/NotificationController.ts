@@ -32,7 +32,11 @@ export const getAllUserNotifications = async (req: RequestWithUser & PaginationT
 export const markNotificationRead = async (req: RequestWithUser, res: express.Response) => {
     const { notificationId } = req.params as { notificationId: string};
 
-    await markRead(notificationId);
+    const notification = await markRead(notificationId, req.user._id);
+
+    if (!notification) {
+        return res.status(404).json({ success: false, message: "Notification not found or access denied" });
+    }
 
     res.status(200).json({
         status: "success",
@@ -62,4 +66,4 @@ export const deleteNotification = async (req: RequestWithUser, res: express.Resp
         status: "success",
         message: "Notification deleted successfully"
     });
-}   
+}

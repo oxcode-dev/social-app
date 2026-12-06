@@ -124,10 +124,9 @@ export const updatePost = async (req: express.Request | any, res: express.Respon
 
     const { caption, image } = req.body as { caption: string, image: string | null}
     
-    const post = await editPost(req.params.id, {
+    const post = await editPost(req.params.id, auth.id, {
         caption,
         image,
-        postedBy: auth.id
     })
 
     if (!post) {

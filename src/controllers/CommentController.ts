@@ -101,7 +101,11 @@ export const deleteComment = async (req: express.Request | any, res: express.Res
 
     const auth = req.user;
 
-    await deleteCommentPost(commentId, auth.id);
+    const deleted = await deleteCommentPost(commentId, auth.id);
+
+    if (!deleted) {
+        return res.status(404).json({ success: false, message: "Comment not found or access denied" });
+    }
 
     return res.status(200).json({
         success: true,

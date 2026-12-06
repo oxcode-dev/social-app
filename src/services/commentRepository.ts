@@ -1,5 +1,6 @@
 import { populate } from "dotenv";
 import { Comment } from "../models/comment.ts";
+import { Post } from "../models/post.ts";
 
 
 type storePostCommentType = {
@@ -30,17 +31,24 @@ export const fetchComment = async (commentId: string) => {
 }
 
 export const storePostComment = async (commentData: storePostCommentType) => {
-    
-    const comment = await Comment.create(commentData);
+    const comment = await Comment.create({
+        post: commentData.post,
+        user: commentData.user,
+        text: commentData.text,
+        parentComment: commentData.parentCommentId,
+    });
 
-    if(commentData.parentCommentId) {
-        await comment.updateOne(
-            { $inc: { repliesCount: 1 } }
-        );
+    if (commentData.parentCommentId) {
+        await Comment.findByIdAndUpdate(commentData.parentCommentId, {
+            $inc: { repliesCount: 1 }
+        });
+    } else {
+        await Post.findByIdAndUpdate(commentData.post, {
+            $inc: { commentsCount: 1 }
+        });
     }
 
     return comment;
-
 }
 
 export const likeComment = async (commentId: string, userId: string) => {

@@ -1,46 +1,29 @@
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import  { beforeAll, afterAll, afterEach } from "vitest";
-import { MONGO_URI } from "../src/config";
-import supertest, { SuperTest, Test } from "supertest";
-import app from "../src";
-import { Server } from 'http';
+import { beforeAll, afterAll, afterEach } from "vitest";
 
 let mongo: MongoMemoryServer;
-let server: Server;
-let request: any // SuperTest<Test>;
 
 beforeAll(async () => {
-
     mongo = await MongoMemoryServer.create();
+    process.env.MONGO_URI = mongo.getUri();
 
-    await mongoose.connect(MONGO_URI);
-
-    server = app.listen(0);
-
-    request = supertest(app);
-
-    // await mongoose.connect(mongo.getUri());
-
+    await mongoose.connect(process.env.MONGO_URI);
 });
 
 afterEach(async () => {
-
     const collections = mongoose.connection.collections;
 
-    // for (const key of Object.keys(collections)) {
-
-    //     await collections[key].deleteMany({});
-
-    // }
-
+    await Promise.all(
+        Object.values(collections).map((collection) => collection.deleteMany({}))
+    );
 });
 
 afterAll(async () => {
+    await mongoose.disconnect();
 
-    await mongoose.connection.close();
-
-    await mongo.stop();
-
+    if (mongo) {
+        await mongo.stop();
+    }
 });
 

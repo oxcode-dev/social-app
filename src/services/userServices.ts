@@ -2,7 +2,7 @@ import { User } from "../models/user.ts";
 import type { IUser } from "../types/index.ts";
 
 
-export const fetchUserByEmail = async (email: string, username: string) => {
+export const fetchUserByEmail = async (email: string) => {
     return await User.findOne({ email });
 }
 
@@ -15,7 +15,7 @@ export const fetchUserByEmailForAuth = async (email: string) => {
 }
 
 export const fetchUserById = async (id: string) => {
-    return await User.findById(id);
+    return await User.findById(id).select('+password');
 }
 
 export const updateUserPassword = async (id: string, userData: Pick<IUser, 'password'>) => {
@@ -42,39 +42,29 @@ export const fetchUserByIdAndFollowerId = async (userId: string, followerId: str
 
 
 export const followUserSystem = async (userIdToFollow: string, followerId: string) => {
-    await User.findOneAndUpdate(
-        { _id: userIdToFollow},
-        {
-            $push: {
-                followers: followerId
-            },
-        },
-        { new: true }
-    )
-
-    await User.findOneAndUpdate(
-        { _id: followerId },
-        { $push: { followings: userIdToFollow } },
-        { new: true }
-    );
+    await Promise.all([
+        User.findByIdAndUpdate(
+            userIdToFollow,
+            { $addToSet: { followers: followerId } }
+        ),
+        User.findByIdAndUpdate(
+            followerId,
+            { $addToSet: { followings: userIdToFollow } }
+        ),
+    ]);
 }
 
 export const unfollowUserSystem = async (userIdToUnfollow: string, followerId: string) => {
-    await User.findOneAndUpdate(
-        { _id: userIdToUnfollow},
-        {
-            $pull: {
-                followers: followerId
-            },
-        },
-        { new: true }
-    )
-
-    await User.findOneAndUpdate(
-        { _id: followerId },
-        { $pull: { followings: userIdToUnfollow } },
-        { new: true }
-    );
+    await Promise.all([
+        User.findByIdAndUpdate(
+            userIdToUnfollow,
+            { $pull: { followers: followerId } }
+        ),
+        User.findByIdAndUpdate(
+            followerId,
+            { $pull: { followings: userIdToUnfollow } }
+        ),
+    ]);
 }
 
 export const fetchUserAndFollowingsById = async (userId: string) => {
@@ -90,29 +80,18 @@ export const fetchUserAndFollowingsById = async (userId: string) => {
 }
 
 export const unfollowUserSystemByDeletedUser = async (userId: string) => {
-    // Remove user from followers
     await Promise.all([
         User.updateMany(
-            {
-                followers: userId
-            },
-            {
-                $pull: {
-                    followers: userId
-                }
-            }
+            { followers: userId },
+            { $pull: { followers: userId } }
         ),
-
-        // Remove user from following
         User.updateMany(
-            {
-                following: userId
-            },
-            {
-                $pull: {
-                    following: userId
-                }
-            }
+            { followings: userId },
+            { $pull: { followings: userId } }
+        ),
+        User.updateMany(
+            { saved: { $exists: true } },
+            { $pull: { saved: null } }
         )
     ]);
 }

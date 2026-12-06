@@ -6,6 +6,7 @@ import {
 } from '../services/userServices.ts';
 import { clearTokenCookie, createToken, setTokenCookie, verifyToken } from '../utils/jwt.ts';
 
+const ACCESS_TOKEN_SECONDS = 15 * 60;
 const MONTH = 30 * 24 * 60 * 60; // in seconds
 
 export const userRegistration = async (req: express.Request, res: express.Response) => {
@@ -35,7 +36,7 @@ export const userRegistration = async (req: express.Request, res: express.Respon
         email: savedUser.email,
     }
 
-    const token = createToken(payload);
+    const token = createToken(payload, ACCESS_TOKEN_SECONDS);
     const refresh_token = createToken(payload, MONTH);
 
     setTokenCookie(refresh_token, res, 'refreshtoken', MONTH * 1000);
@@ -76,7 +77,7 @@ export const userLogin = async (req: express.Request, res: express.Response) => 
         email: user.email,
     }
 
-    const token = createToken(payload, MONTH);
+    const token = createToken(payload, ACCESS_TOKEN_SECONDS);
     const refresh_token = createToken(payload, MONTH);
 
     setTokenCookie(refresh_token, res, 'refreshtoken', MONTH * 1000);
@@ -113,26 +114,30 @@ export const userLogout = async (req: express.Request, res: express.Response) =>
 
 export const refreshToken = async (req: express.Request, res: express.Response) => {
     const refresh_token = req.cookies['refreshtoken']
-    
+
     if (!refresh_token) {
-        return res.status(400).json({ msg: "Please login again." });
+        return res.status(401).json({ success: false, msg: "Please login again." });
     }
 
-    const result = verifyToken(refresh_token)
+    let result;
+    try {
+        result = verifyToken(refresh_token);
+    } catch {
+        return res.status(401).json({ success: false, msg: "Refresh token is invalid or expired." });
+    }
 
     const user = await fetchUserById(result?.id);
 
     if (!user) {
-        return res.status(400).json({ msg: "User does not exist." });
+        return res.status(401).json({ success: false, msg: "User does not exist." });
     }
 
-    const payload = { 
-        id: user?.id,
-        email: user?.email,
+    const payload = {
+        id: user.id,
+        email: user.email,
     }
 
-    const access_token = createToken(payload);
+    const access_token = createToken(payload, ACCESS_TOKEN_SECONDS);
 
-    res.json({ access_token });
-
+    res.json({ success: true, access_token });
 }

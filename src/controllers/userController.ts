@@ -2,47 +2,42 @@ import express from 'express';
 import { User } from '../models/user.ts';
 import { type RequestWithUser, type PaginationType } from '../types/index.ts';
 
-export const getAllUsers = async (req: any, res: express.Response) => {
+export const getAllUsers = async (_req: any, res: express.Response) => {
 
-    const users = await User.find()//.select('-password');
+    const users = await User.find()
+        .select("first_name last_name username avatar bio");
 
-    let data = {
+    res.status(200).json({
         users,
         message: 'Users fetched succesfully!'
-    }
-
-    res.status(200).json(data);
+    });
 }
 
 export const searchUsers = async (req: any, res: express.Response) => {
 
-    const searchQuery = req.query?.search || '';
+    const searchQuery = String(req.query?.search || '').trim();
 
     if (!searchQuery) {
         return res.status(400).json({ msg: "Please enter a search query." });
     }
 
-     // 1. Sanitize user input to escape special regex characters
     const safeSearchTerm = searchQuery.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-
-    // 2. Create a case-insensitive regular expression
     const regex = new RegExp(safeSearchTerm, 'i');
 
-    // 3. Query using $or to search both fields
     const users = await User.find({
         $or: [
             { username: { $regex: regex } },
-            { email: { $regex: regex } }
+            { first_name: { $regex: regex } },
+            { last_name: { $regex: regex } },
         ]
-    });
+    })
+        .select("first_name last_name username avatar bio")
+        .limit(50);
 
-
-    let data = {
+    res.status(200).json({
         users,
         message: 'Users fetched succesfully!'
-    }
-
-    res.status(200).json(data);
+    });
 }
 
 export const getSuggestedUsers = async (req: any, res: express.Response) => {
@@ -58,7 +53,7 @@ export const getSuggestedUsers = async (req: any, res: express.Response) => {
     const users = await User.find({
             _id: { $nin: excludedUsers },
         })
-        .select("first_name last_name username email avatar bio")
+        .select("first_name last_name username avatar bio")
         .sort({ followersCount: -1 })
         .skip(skip)
         .limit(limit);

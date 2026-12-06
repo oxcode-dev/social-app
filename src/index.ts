@@ -1,99 +1,97 @@
 import express, { type Application } from "express";
-//@ts-ignore
 import connectDB from "./config/DB.ts";
 import bodyParser from "body-parser";
 import cookieParser from "cookie-parser";
 import routes from "./routes/index.ts";
-import rateLimiter from 'express-rate-limit';
+import rateLimiter from "express-rate-limit";
 import http from "http";
 import helmet from "helmet";
 import morgan from "morgan";
-import cors from "cors"
+import cors from "cors";
 import compression from "compression";
 import { SocketServer } from "./config/socket.ts";
 import { Server } from "socket.io";
-// import runSeed from "./db_temp.ts";
+import { pathToFileURL } from "url";
+import { handleError, handleUnknownRoute } from "./middlewares/handleErrors.ts";
 
 const app: Application = express();
-
-app.disable("x-powered-by");
-app.use(compression());
-app.use(express.json());
-
-app.set("trust proxy", 1);
-
-// Use Helmet early in your middleware stack
-app.use(helmet());
-
-// Use 'dev' format for concise, color-coded console logs
-app.use(morgan('dev')); 
-
-/** Server Handling */
 const httpServer = http.createServer(app);
-
-/** Start Socket */
-const io = new Server(httpServer);
-
-io.on('connection', socket => {
-  SocketServer(socket);
-})
-
-const corsOptions = {
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
-  credentials: true,
-  origin: (process.env.CLIENT_URL || 'http://localhost:3000').split(','),
-};
-
-app.use(cors(corsOptions));
-
-
-app.use(rateLimiter({
-  windowMs: 1 * 60 * 1000, // 1 minutes
-  max: 20, // Reduce to 50 requests
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: (req) => req.path === '/health' // Skip health checks
-}));
-
-// Middleware to parse JSON data
-app.use(bodyParser.json());
-// parse application/x-www-form-urlencoded
-app.use(bodyParser.urlencoded({ extended: false }))
-
-app.use(cookieParser());
-
-app.use(
-  express.json({
-    limit: "1mb",
-  })
-);
-
-app.use(
-  express.urlencoded({
-    extended: true,
-    limit: "1mb",
-  })
-);
-
-const PORT: number | string = Number(process.env.PORT) || 8800;
-
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(
-    `🟢 Server running in development mode on port ${PORT}`
-  )
-
-  routes(app);
+const io = new Server(httpServer, {
+  cors: {
+    origin: (process.env.CLIENT_URL || "http://localhost:3000").split(','),
+    credentials: true,
+  },
 });
 
-connectDB();
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+app.set("io", io);
 
+app.use(compression());
+app.use(helmet());
+app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+app.use(cookieParser());
+app.use(bodyParser.json({ limit: "1mb" }));
+app.use(bodyParser.urlencoded({ extended: false, limit: "1mb" }));
+
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
+  .split(',')
+  .map((origin) => origin.trim());
+
+app.use(cors({
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "Accept"],
+  credentials: true,
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error("Origin not allowed by CORS"));
+    }
+  },
+}));
+
+app.use(rateLimiter({
+  windowMs: 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === "/health",
+}));
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok", uptime: process.uptime() });
+});
+
+routes(app);
+app.use(handleUnknownRoute);
+app.use(handleError);
+
+io.on("connection", (socket) => {
+  SocketServer(socket);
+});
+
+export const startServer = async () => {
+  await connectDB();
+
+  const PORT: number = Number(process.env.PORT) || 8800;
+  return httpServer.listen(PORT, "0.0.0.0", () => {
+    console.log(`🟢 Server running on port ${PORT}`);
+  });
+};
+
+const isDirectRun = process.argv[1]
+  ? import.meta.url === pathToFileURL(process.argv[1]).href
+  : false;
+
+if (isDirectRun) {
+  startServer().catch((error) => {
+    console.error("Failed to start server", error);
+    process.exitCode = 1;
+  });
+}
+
+export { httpServer, io };
 export default app;
-
-// runSeed()
-//   .then(() => {
-//     console.log('Seeding completed successfully.');
-//   })
-//   .catch((error) => {
-//     console.error('Error during seeding:', error);
-//   });

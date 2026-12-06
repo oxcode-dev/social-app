@@ -45,5 +45,9 @@ export const setTokenCookie = (token: string, res: express.Response, tokenName: 
 }
 
 export const clearTokenCookie = (res: express.Response, tokenName: string) => {
-    res.clearCookie(tokenName, { path: "/api/auth/logout" });
+    res.clearCookie(tokenName, {
+        httpOnly: true,
+        sameSite: "strict",
+        secure: !isDevelopment,
+    });
 }

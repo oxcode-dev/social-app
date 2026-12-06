@@ -52,14 +52,12 @@ export const fetchNotificationPagination = async (userId: string, skip: number, 
         .limit(limit)
 }
 
-export const markRead = async(notificationId: string)=>{
+export const markRead = async(notificationId: string, userId: string)=>{
 
-    await Notification.findByIdAndUpdate(
-        notificationId,
-        {
-            isRead:true
-        }
-
+    return await Notification.findOneAndUpdate(
+        { _id: notificationId, recipient: userId },
+        { isRead: true },
+        { new: true }
     );
 };
 

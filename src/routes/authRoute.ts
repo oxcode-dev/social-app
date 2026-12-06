@@ -14,7 +14,7 @@ const router = express.Router();
 
 router.post('/register', validateInputData(registerSchema), userRegistration);
 router.post('/login', validateInputData(loginSchema), userLogin);
-router.post('/refresh-token', auth, refreshToken);
+router.post('/refresh-token', refreshToken);
 router.delete('/logout', auth, userLogout);
 
 export { router as authRouter };

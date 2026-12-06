@@ -46,12 +46,15 @@ export const fetchAllConversations = async (userId: string) => {
     .exec();
 }
 
-export const fetchConversationById = async (conversationId: string) => {
-    return await Conversation.findById(conversationId)
+export const fetchConversationById = async (conversationId: string, userId?: string) => {
+    const filter: any = { _id: conversationId };
+    if (userId) {
+        filter.recipients = userId;
+    }
+
+    return await Conversation.findOne(filter)
         .populate("recipients", "username avatar first_name last_name avatar")
-        .sort({
-            lastActivity: -1
-        })
+        .sort({ lastActivity: -1 })
         .exec();
 }
 
@@ -63,19 +66,24 @@ export const fetchConversationChats = async (conversationId: string) => {
     .populate("sender", "username avatar first_name last_name avatar");
 }
 
-export const deleteConversationById = async(conversationId: string) => {
-    await Conversation.find({
+export const deleteConversationById = async(conversationId: string, userId: string) => {
+    const conversation = await Conversation.findOneAndDelete({
         _id: conversationId,
+        recipients: userId,
     });
 
-    await Chat.deleteMany({
-        conversation: conversationId,
-    });
+    if (!conversation) {
+        return null;
+    }
+
+    await Chat.deleteMany({ conversation: conversationId });
+    return conversation;
 }
 
-export const deleteChatById = async(chatId: string) => {
-    await Chat.findOneAndDelete({
-        _id: chatId
+export const deleteChatById = async(chatId: string, userId: string) => {
+    return await Chat.findOneAndDelete({
+        _id: chatId,
+        sender: userId,
     })
 }
 
@@ -94,15 +102,11 @@ export const markConversationChatsAsRead = async (conversationId: string, userId
 
 export const deleteChatsByUserId = async (userId: string) => {
     await Promise.all([
-        // Delete user's chat
         Chat.deleteMany({
-            sender: userId
+            $or: [{ sender: userId }, { receiver: userId }]
         }),
-
-        // Delete conversations involving the user
-        await Conversation.deleteMany({
-            participants: userId
+        Conversation.deleteMany({
+            recipients: userId
         })
     ])
-   
 }

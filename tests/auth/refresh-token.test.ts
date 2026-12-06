@@ -23,8 +23,8 @@ describe("Refresh Token", () => {
 
         // console.log(response.body, response.error)
 
-        expect(response.status).toBe(400);
-        expect(response.body.status).toBeFalsy();
+        expect(response.status).toBe(401);
+        expect(response.body.success).toBe(false);
 
     });
 

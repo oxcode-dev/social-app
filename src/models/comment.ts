@@ -14,14 +14,14 @@ const commentSchema = new Schema<IPostComment>({
 
     post:{
         type:mongoose.Schema.Types.ObjectId,
-        ref:"Post",
+        ref:"social_post",
         required:true
     },
 
 
     user:{
         type:mongoose.Schema.Types.ObjectId,
-        ref:"User",
+        ref:"social_user",
         required:true
     },
 
@@ -33,7 +33,7 @@ const commentSchema = new Schema<IPostComment>({
 
     parentComment:{
         type:mongoose.Schema.Types.ObjectId,
-        ref:"Comment",
+        ref:"social_post_comments",
         default:null
     },
 
@@ -41,7 +41,7 @@ const commentSchema = new Schema<IPostComment>({
     likes:[
         {
             type:mongoose.Schema.Types.ObjectId,
-            ref:"User"
+            ref:"social_user"
         }
     ],
 

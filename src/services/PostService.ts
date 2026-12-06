@@ -57,9 +57,12 @@ export const fetchPost = async (id: string) => {
         .populate("savedBy", "username id first_name last_name");
 }
 
-export const editPost = async (id: string, data: Pick<IPost, 'caption' | 'image' | 'postedBy'>) => {
-    return await Post.findByIdAndUpdate(id, data, { new: true})
-        .populate("postedBy", "username id first_name last_name")
+export const editPost = async (id: string, authorId: string, data: Pick<IPost, 'caption' | 'image'>) => {
+    return await Post.findOneAndUpdate(
+        { _id: id, postedBy: authorId },
+        data,
+        { new: true, runValidators: true }
+    ).populate("postedBy", "username id first_name last_name")
 }
 
 export const deletePostByIdAndAuthor = async (id: string, author_id: string) => {
@@ -70,83 +73,64 @@ export const deletePostByIdAndAuthor = async (id: string, author_id: string) => 
 }
 
 export const likeUnlikePostSystem = async (postId: string, userId: string) => {
-    let response = {
-        error: false,
-        message: "",
-    };
+    const existingPost = await Post.findById(postId).select("postedBy likes");
 
-    const post = await fetchPost(postId)
-
-    if (!post) {
-        response.error = true;
-        response.message = "Post not found!";
-        return response;
+    if (!existingPost) {
+        return { error: true, message: "Post not found!" };
     }
 
-    if (post.likes.includes(userId)) {
-        const index = post.likes.indexOf(userId);
-        post.likes.splice(index, 1);
-        await post.save();
-        response.message = "Post Unliked successfully"
-    } else {
-        post.likes.push(userId)
-        await post.save();
+    const alreadyLiked = existingPost.likes.some((id) => id.toString() === userId);
 
-        await createNotification({
-            io: true, //req.app.get("io"),
-            //@ts-ignore
-            recipient: post?.postedBy,
-            sender: userId, 
-            type: "LIKE",
-            post: post.id,
-            // message: `${username} liked on your post.`
-        });
-
-        response.message = "Post Liked successfully"
+    if (alreadyLiked) {
+        await Post.findByIdAndUpdate(postId, { $pull: { likes: userId } });
+        return { error: false, message: "Post Unliked successfully" };
     }
 
-    return response;
+    await Post.findByIdAndUpdate(postId, { $addToSet: { likes: userId } });
+
+    await createNotification({
+        io: true,
+        recipient: existingPost.postedBy.toString(),
+        sender: userId,
+        type: "LIKE",
+        post: postId,
+        comment: null,
+        chat: null,
+        message: null,
+    });
+
+    return { error: false, message: "Post Liked successfully" };
 }
 
 export const saveUnsavePostSystem = async (postId: string, userId: string) => {
-    let response = {
-        error: false,
-        message: "",
-    };
-    const user = await User.findById(userId)
+    const user = await User.findById(userId);
 
     if (!user) {
-        response.error = true;
-        response.message = "User not found!";
-        return response;
+        return { error: true, message: "User not found!" };
     }
 
     const post = await Post.findById(postId);
 
     if (!post) {
-        response.error = true;
-        response.message = "Post not found!";
-        return response;
+        return { error: true, message: "Post not found!" };
     }
 
-    if (user.saved.includes(post.id.toString())) {
-        user.saved = user.saved.filter((p) => p.toString() !== post.id.toString())
-        post.savedBy = post.savedBy.filter((p) => p.toString() !== userId.toString())
-        await user.save();
-        await post.save();
+    const alreadySaved = user.saved.some((id) => id.toString() === postId);
 
-        response.message = "Post Unsaved"
-    } 
-    else {
-        user.saved.push(post.id)
-        post.savedBy.push(userId)
-
-        await user.save();
-        await post.save();
-
-        response.message = "Post Saved"
+    if (alreadySaved) {
+        await Promise.all([
+            User.findByIdAndUpdate(userId, { $pull: { saved: postId } }),
+            Post.findByIdAndUpdate(postId, { $pull: { savedBy: userId } }),
+        ]);
+        return { error: false, message: "Post Unsaved" };
     }
-    return response;
+
+    await Promise.all([
+        User.findByIdAndUpdate(userId, { $addToSet: { saved: postId } }),
+        Post.findByIdAndUpdate(postId, { $addToSet: { savedBy: userId } }),
+    ]);
+
+    return { error: false, message: "Post Saved" };
 }
 
 export const updatePostCommentsCount = async (postId: string) => {

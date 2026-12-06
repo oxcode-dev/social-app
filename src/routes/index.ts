@@ -8,26 +8,21 @@ import { conversationRouter } from './conversationRoute.ts';
 import { userRouter } from './userRoute.ts';
 import { followingsRouter } from './followingsRoute.ts';
 import { notificationRouter } from './notificationRoute.ts';
-
+import { commentRouter } from './commentRoute.ts';
 
 const routes = (app: express.Application) => {
     app.use('/api/auth', authRouter)
     app.use('/api/password', passwordResetRouter)
     app.use('/api/profile', profileRouter)
     app.use('/api/posts', postsRouter)
+    app.use('/api/comments', commentRouter)
     app.use('/api/conversations', conversationRouter)
     app.use('/api/users', userRouter)
     app.use('/api/followings', followingsRouter)
     app.use('/api/notifications', notificationRouter)
 
-    app.get('/api/test', async (req, res) => {
-
-        try {
-
-          return res.json('Api Testing...');
-        } catch (error) {
-            res.status(500).json({ error: 'Database query failed ' + error });
-        }
+    app.get('/api/test', (_req, res) => {
+        res.status(200).json({ status: 'success', message: 'API is available' });
     })
 }
 

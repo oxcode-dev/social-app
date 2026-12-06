@@ -1,5 +1,5 @@
 import express from 'express';
-import { fetchUserAndFollowingsById, fetchUserByIdAndFollowerId, followUserSystem, unfollowUserSystem } from "../services/userServices.ts";
+import { fetchUserAndFollowingsById, fetchUserById, fetchUserByIdAndFollowerId, followUserSystem, unfollowUserSystem } from "../services/userServices.ts";
 import { type RequestWithUser } from '../types/index.ts';
 import { createNotification } from '../services/notificationService.ts';
 
@@ -7,18 +7,28 @@ export const followUser = async (req: RequestWithUser, res: express.Response) =>
     const auth = req?.user;
     const userIdToFollow = String(req?.params?.id || '');
 
-    const user = await fetchUserByIdAndFollowerId(userIdToFollow, auth?.id)
+    if (userIdToFollow === auth?.id) {
+        return res.status(400).json({ msg: "You cannot follow yourself." });
+    }
 
-    if (user.length > 0) {
-        return res.status(400).json({ msg: "You are already following this user." });
+    const targetUser = await fetchUserById(userIdToFollow);
+
+    if (!targetUser) {
+        return res.status(404).json({ msg: "User not found." });
+    }
+
+    const alreadyFollowing = await fetchUserByIdAndFollowerId(userIdToFollow, auth?.id);
+
+    if (alreadyFollowing.length > 0) {
+        return res.status(409).json({ msg: "You are already following this user." });
     }
 
     await followUserSystem(userIdToFollow, auth?.id);
 
     await createNotification({
-        io: true, //req.app.get("io"),
+        io: true,
         recipient: userIdToFollow,
-        sender: auth?._id, 
+        sender: auth?._id,
         type: "FOLLOW",
         post: null,
         comment: null,
@@ -26,7 +36,7 @@ export const followUser = async (req: RequestWithUser, res: express.Response) =>
         message: `${auth?.username} started following you.`
     });
 
-    res.json({ 
+    res.json({
         status: 'success',
         message: 'User followed successful'
     });

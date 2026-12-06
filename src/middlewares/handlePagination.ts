@@ -1,17 +1,25 @@
 import express from 'express';
 import type { PaginationType } from '../types/index.ts';
 
-const handlePagination = async (req: express.Request & PaginationType, res: express.Response, next: express.NextFunction)  => {
-    let { page = 1, perPage = 1 } = req.query as {page?: string | number, perPage?: string | number};
-    
-    if (Number(page) < 1) page = 1
+const handlePagination = (req: express.Request & PaginationType, res: express.Response, next: express.NextFunction) => {
+    const requestedPage = Number(req.query.page ?? 1);
+    const requestedPerPage = Number(req.query.perPage ?? 20);
 
-    const skip = (Number(page) - 1) * Number(perPage);
+    if (!Number.isInteger(requestedPage) || requestedPage < 1 ||
+        !Number.isInteger(requestedPerPage) || requestedPerPage < 1) {
+        return res.status(400).json({
+            success: false,
+            message: "page and perPage must be positive integers"
+        });
+    }
 
-    req.limit = Number(perPage);
-    req.skip = skip;
-    req.page = Number(page);
-    
+    const limit = Math.min(requestedPerPage, 100);
+    const page = requestedPage;
+
+    req.limit = limit;
+    req.skip = (page - 1) * limit;
+    req.page = page;
+
     next();
 }
 

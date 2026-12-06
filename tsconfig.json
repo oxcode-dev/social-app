@@ -11,18 +11,14 @@
     // See also https://aka.ms/tsconfig/module
     "module": "nodenext",
     "target": "esnext",
-    "types": [],
+    "types": ["node"],
     "outDir": "./dist",
     "rootDir": "./src",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "NodeNext", /* Resolve modules using Node.js strategy */
-    // For nodejs:
-    // "lib": ["esnext"],
-    // "types": ["node"],
-    // and npm install -D @types/node
+    "moduleResolution": "NodeNext",
 
     // Other Outputs
     "sourceMap": true,
@@ -47,11 +43,11 @@
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
-    // "moduleResolution": "bundler", // Often required or beneficial with this setting
     "allowImportingTsExtensions": true,
-    "noEmit": true,
+    "rewriteRelativeImportExtensions": true
   },
-  "include": ["src/**/*", "src/tests/auth"],
+  "include": ["src/**/*"],
+  "exclude": ["tests", "dist", "node_modules"],
   "ts-node": {
     "esm": true
   }

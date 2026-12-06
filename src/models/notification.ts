@@ -28,17 +28,17 @@ const notificationSchema = new mongoose.Schema({
 
     post: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Post"
+        ref: "social_post"
     },
 
     comment: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Comment"
+        ref: "social_post_comments"
     },
 
     chat: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Message"
+        ref: "social_chats"
     },
 
     message: {

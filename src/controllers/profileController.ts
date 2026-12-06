@@ -10,26 +10,33 @@ import { deleteNotificationsByUserId } from '../services/notificationService.ts'
 import { deleteChatsByUserId } from '../services/conversationService.ts';
 
 export const getUserDetails = async (req: RequestWithUser, res: express.Response) => {
-    const auth = req?.user
+    const requestedId = typeof req.params.id === "string" ? req.params.id : undefined;
+    const auth = req?.user;
 
-    const user = await fetchUserById(auth?._id)
+    const userId = requestedId || auth?.id;
+
+    if (!userId) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+
+    const user = await fetchUserById(userId);
 
     if (!user) {
-        res.status(400).json({ msg: "User does not exist." });
+        return res.status(404).json({ success: false, msg: "User does not exist." });
     }
 
     let data = {
         status: "success",
         message: "Profile retrieved successfully",
         user: {
-            id: user?.id,
-            fullName: user?.first_name + ' ' + user?.last_name,
-            email: user?.email,
-            first_name: user?.first_name,
-            last_name: user?.last_name,
-            username: user?.username,
-            avatar: user?.avatar,
-            bio: user?.bio,
+            id: user.id,
+            fullName: user.first_name + ' ' + user.last_name,
+            email: requestedId ? undefined : user.email,
+            first_name: user.first_name,
+            last_name: user.last_name,
+            username: user.username,
+            avatar: user.avatar,
+            bio: user.bio,
         },
     }
 
