@@ -60,7 +60,11 @@ export const deleteNotification = async (req: RequestWithUser, res: express.Resp
 
     const { notificationId } = req.params as { notificationId: string};
 
-    await deleteNotificationById(notificationId, user?._id);
+    const deleted = await deleteNotificationById(notificationId, user?._id);
+
+    if (!deleted) {
+        return res.status(404).json({ success: false, message: "Notification not found or access denied" });
+    }
 
     res.status(200).json({
         status: "success",

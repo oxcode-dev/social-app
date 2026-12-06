@@ -75,12 +75,9 @@ export const readAllNotifications = async(userId: string)=>{
 
 export const deleteNotificationById = async(notificationId: string, userId: string)=>{
 
-    await Notification.findOneAndDelete({
-
+    return await Notification.findOneAndDelete({
         _id: notificationId,
-
         recipient: userId
-
     });
 };
 

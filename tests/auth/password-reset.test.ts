@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import request from "supertest";
+import app from "../../src/index.ts";
+import { OtpCode } from "../../src/models/otpCode.ts";
+import { registerTestUser } from "../helpers/social.ts";
+
+describe("Password reset", () => {
+    it("rejects forgot-password requests for unknown emails", async () => {
+        const response = await request(app)
+            .post("/api/password/forgot")
+            .send({ email: "missing@example.com" });
+
+        expect(response.status).toBe(400);
+    });
+
+    it("rejects invalid reset OTPs", async () => {
+        const account = await registerTestUser("badotp");
+
+        const response = await request(app)
+            .post("/api/password/reset")
+            .send({
+                email: account.payload.email,
+                otp: 9999,
+                new_password: "ResetPassword123!",
+            });
+
+        expect(response.status).toBe(400);
+    });
+
+    it("rejects expired reset OTPs", async () => {
+        const account = await registerTestUser("expiredotp");
+
+        await OtpCode.create({
+            email: account.payload.email,
+            code: 1234,
+            expires_at: new Date(Date.now() - 60_000),
+        });
+
+        const response = await request(app)
+            .post("/api/password/reset")
+            .send({
+                email: account.payload.email,
+                otp: 1234,
+                new_password: "ResetPassword123!",
+            });
+
+        expect(response.status).toBe(400);
+        expect(response.body.message).toBe("OTP has expired");
+    });
+
+    it("resets the password using a valid OTP", async () => {
+        const account = await registerTestUser("validotp");
+
+        await OtpCode.create({
+            email: account.payload.email,
+            code: 4321,
+            expires_at: new Date(Date.now() + 15 * 60 * 1000),
+        });
+
+        const reset = await request(app)
+            .post("/api/password/reset")
+            .send({
+                email: account.payload.email,
+                otp: 4321,
+                new_password: "ResetPassword123!",
+            });
+
+        expect(reset.status).toBe(200);
+
+        const login = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: account.payload.email,
+                password: "ResetPassword123!",
+            });
+
+        expect(login.status).toBe(201);
+    });
+});
