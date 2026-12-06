@@ -60,6 +60,7 @@ export const updateUserProfile = async (req: RequestWithUser, res: express.Respo
         email: email,
         username: username,
         bio: bio || user?.bio,
+        isPrivate: typeof (req.body as any).isPrivate === "boolean" ? (req.body as any).isPrivate : user?.isPrivate,
     })
 
     let data = {

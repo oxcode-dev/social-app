@@ -109,6 +109,8 @@ export const startServer = async () => {
   return httpServer.listen(PORT, "0.0.0.0", () => {
     logger.info(`🟢 Server running on port ${PORT}`);
   });
+
+  // console.log(`WebSocket Server is running on ${baseUrl.replace('http', 'ws')}/ws`);
 };
 
 const isDirectRun = process.argv[1]

@@ -23,6 +23,21 @@ export const followUser = async (req: RequestWithUser, res: express.Response) =>
         return res.status(409).json({ msg: "You are already following this user." });
     }
 
+    if (targetUser.isPrivate) {
+        const alreadyRequested = targetUser.followRequests?.some((id) => id.toString() === auth?.id);
+        if (alreadyRequested) {
+            return res.status(409).json({ msg: "Follow request is already pending." });
+        }
+
+        targetUser.followRequests = [...(targetUser.followRequests || []), auth?.id as any];
+        await targetUser.save();
+
+        return res.status(202).json({
+            status: "success",
+            message: "Follow request sent",
+        });
+    }
+
     await followUserSystem(userIdToFollow, auth?.id);
 
     await createNotification({
@@ -91,3 +106,35 @@ export const getUserFollowings = async (req: any, res: express.Response) => {
 
     res.status(200).json(data);
 }
+
+export const approveFollowRequest = async (req: RequestWithUser, res: express.Response) => {
+    const auth = req.user;
+    const requesterId = String(req.params.id);
+
+    const targetUser = await fetchUserById(auth.id);
+    if (!targetUser || !targetUser.followRequests?.some((id) => id.toString() === requesterId)) {
+        return res.status(404).json({ success: false, message: "Follow request not found" });
+    }
+
+    await followUserSystem(auth.id, requesterId);
+
+    targetUser.followRequests = targetUser.followRequests.filter((id) => id.toString() !== requesterId);
+    await targetUser.save();
+
+    res.status(200).json({ success: true, message: "Follow request approved" });
+};
+
+export const rejectFollowRequest = async (req: RequestWithUser, res: express.Response) => {
+    const auth = req.user;
+    const requesterId = String(req.params.id);
+
+    const targetUser = await fetchUserById(auth.id);
+    if (!targetUser) {
+        return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    targetUser.followRequests = (targetUser.followRequests || []).filter((id) => id.toString() !== requesterId);
+    await targetUser.save();
+
+    res.status(200).json({ success: true, message: "Follow request rejected" });
+};
