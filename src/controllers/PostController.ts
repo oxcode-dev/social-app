@@ -58,8 +58,6 @@ export const getUserPosts = async (req: RequestWithUser & PaginationType, res: e
     const totalCount = await countAllUserPosts(user_id);
     const posts = await fetchUserPostsWithPagination(user_id, skip, limit);
 
-    console.log(posts.length)
-
     let data = {
         posts: posts,   
         status: "success",
