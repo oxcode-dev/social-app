@@ -18,7 +18,6 @@ export const fetchCommentsByPostId = async (postId: string, skip: number, limit:
     return await Comment.find({ post: postId, parentComment: null })
         .populate("user", "username id first_name last_name")
         .populate("post", "caption image id")
-        .populate("replies", "text user createdAt") 
         .skip(skip)
         .limit(limit)
 }
@@ -26,8 +25,7 @@ export const fetchCommentsByPostId = async (postId: string, skip: number, limit:
 export const fetchComment = async (commentId: string) => {
     return await Comment.findById(commentId)
         .populate("user", "username id first_name last_name")
-        .populate("post", "caption image id")
-        .populate("replies", "text user createdAt");    
+        .populate("post", "caption image id");
 }
 
 export const storePostComment = async (commentData: storePostCommentType) => {
@@ -94,7 +92,6 @@ export const fetchCommentReplies = async (commentId: string, skip: number, limit
     return await Comment.find({ parentComment: commentId })
         .populate("user", "username id first_name last_name")
         .populate("post", "caption image id")
-        .populate("replies", "text user createdAt") 
         .skip(skip)
         .limit(limit)
 }       
