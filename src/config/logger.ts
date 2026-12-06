@@ -27,15 +27,17 @@ export const logger = pino({
   serializers: {
     err: pino.stdSerializers.err,
   },
-  transport: isProduction || isTest
-    ? undefined
-    : {
-        target: "pino-pretty",
-        options: {
-          colorize: true,
-          translateTime: "SYS:standard",
-          singleLine: false,
-          ignore: "pid,hostname",
+  ...(!isProduction && !isTest
+    ? {
+        transport: {
+          target: "pino-pretty",
+          options: {
+            colorize: true,
+            translateTime: "SYS:standard",
+            singleLine: false,
+            ignore: "pid,hostname",
+          },
         },
-      },
+      }
+    : {}),
 });
