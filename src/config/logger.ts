@@ -1,7 +1,9 @@
 import pino from "pino";
 
 const isProduction = process.env.NODE_ENV === "production";
-const isTest = process.env.NODE_ENV === "test" || process.env.VITEST === "true";
+export const isTestEnvironment = process.env.NODE_ENV === "test" || process.env.VITEST === "true";
+
+const isTest = isTestEnvironment;
 
 export const logger = pino({
   name: "social-node",
@@ -21,6 +23,7 @@ export const logger = pino({
       "refresh_token",
       "access_token",
       "token",
+      "set-cookie",
     ],
     censor: "[REDACTED]",
   },
