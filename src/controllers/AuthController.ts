@@ -92,6 +92,11 @@ export const userLogin = async (req: express.Request, res: express.Response) => 
     const token = createToken(payload, ACCESS_TOKEN_SECONDS);
     const refresh_token = createToken(payload, MONTH);
 
+    await createSession(user.id, refresh_token, {
+        userAgent: req.get("user-agent"),
+        ipAddress: req.ip,
+    });
+
     setTokenCookie(refresh_token, res, 'refreshtoken', MONTH * 1000);
     
     return res.status(201).json({
@@ -111,21 +116,33 @@ export const userLogin = async (req: express.Request, res: express.Response) => 
 }
 
 export const userLogout = async (req: express.Request, res: express.Response) => {
-    
-    setTokenCookie('', res, 'refreshtoken', 0);
+    const refresh_token = req.cookies['refreshtoken'];
+
+    if (refresh_token) {
+        await revokeSession(refresh_token);
+    }
+
     clearTokenCookie(res, 'refreshtoken');
 
-    // Sending success response
-    res.status(201).json(
-        {
-            message: "Logged out successfully",
-            success: true
-        }
-    );
+    res.status(200).json({
+        message: "Logged out successfully",
+        success: true
+    });
+};
+
+export const logoutAll = async (req: express.Request | any, res: express.Response) => {
+    await revokeAllSessions(req.user.id);
+
+    clearTokenCookie(res, 'refreshtoken');
+
+    res.status(200).json({
+        message: "Logged out from all devices successfully",
+        success: true,
+    });
 };
 
 export const refreshToken = async (req: express.Request, res: express.Response) => {
-    const refresh_token = req.cookies['refreshtoken']
+    const refresh_token = req.cookies['refreshtoken'];
 
     if (!refresh_token) {
         return res.status(401).json({ success: false, msg: "Please login again." });
@@ -135,21 +152,39 @@ export const refreshToken = async (req: express.Request, res: express.Response) 
     try {
         result = verifyToken(refresh_token);
     } catch {
+        await revokeSession(refresh_token);
         return res.status(401).json({ success: false, msg: "Refresh token is invalid or expired." });
     }
 
-    const user = await fetchUserById(result?.id);
+    const activeSession = await findActiveSession(refresh_token);
+    if (!activeSession) {
+        return res.status(401).json({ success: false, msg: "Refresh session is revoked or expired." });
+    }
 
+    const user = await fetchUserById(result.id);
     if (!user) {
+        await revokeAllSessions(result.id);
         return res.status(401).json({ success: false, msg: "User does not exist." });
     }
 
     const payload = {
         id: user.id,
         email: user.email,
-    }
+    };
 
     const access_token = createToken(payload, ACCESS_TOKEN_SECONDS);
+    const next_refresh_token = createToken(payload, MONTH);
+
+    const rotated = await rotateSession(refresh_token, next_refresh_token, {
+        userAgent: req.get("user-agent"),
+        ipAddress: req.ip,
+    });
+
+    if (!rotated) {
+        return res.status(401).json({ success: false, msg: "Refresh session could not be rotated." });
+    }
+
+    setTokenCookie(next_refresh_token, res, 'refreshtoken', MONTH * 1000);
 
     res.json({ success: true, access_token });
 }
