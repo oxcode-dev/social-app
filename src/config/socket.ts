@@ -1,8 +1,10 @@
 import { Socket } from 'socket.io';
+import { logger } from './logger.ts';
 
 const onlineUsers = new Map();
 
 export const SocketServer = (socket: Socket) => {
+    logger.info({ socketId: socket.id }, "Socket connected");
 
     socket.on("join", (userId) => {
         onlineUsers.set(userId, socket.id);
@@ -22,6 +24,7 @@ export const SocketServer = (socket: Socket) => {
     });
 
     socket.on("disconnect", () => {
+        logger.info({ socketId: socket.id }, "Socket disconnected");
 
         for (const [userId, socketId] of onlineUsers) {
 
