@@ -4,18 +4,22 @@ import { logger } from "../config/logger.ts";
 
 
 export const handleUnknownRoute = (req: express.Request, res: express.Response) => {
+  const requestLogger = (req as any).log || logger;
+  requestLogger.warn({ url: req.originalUrl }, "Unknown route");
+
   res.status(404).json({
     success: false,
     message: `Can't find ${req.originalUrl} on this server!`
   });
 };
 
-export const handleError = (err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+export const handleError = (err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (res.headersSent) {
     return;
   }
 
-  logger.error(err);
+  const requestLogger = (req as any).log || logger;
+  requestLogger.error({ err }, "Request failed");
 
   if (err.name === "ValidationError") {
     const errors = Object.values(err.errors).map((e: any) => e.message);
