@@ -51,6 +51,17 @@ const userSchema = new Schema<IUser>({
             ref: "social_user",
         }
     ],
+    isPrivate: {
+        type: Boolean,
+        default: false,
+        index: true,
+    },
+    followRequests: [
+        {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "social_user",
+        }
+    ],
 }, {timestamps: true});
 
 userSchema
