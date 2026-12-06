@@ -8,7 +8,7 @@ import http from "http";
 import helmet from "helmet";
 import cors from "cors";
 import compression from "compression";
-import pinoHttp from "pino-http";
+import { pinoHttp } from "pino-http";
 import { randomUUID } from "crypto";
 import { SocketServer } from "./config/socket.ts";
 import { Server } from "socket.io";
@@ -114,7 +114,7 @@ const isDirectRun = process.argv[1]
 
 if (isDirectRun) {
   startServer().catch((error) => {
-    logger.error("Failed to start server", error);
+    logger.error({ err: error }, "Failed to start server");
     process.exitCode = 1;
   });
 }
