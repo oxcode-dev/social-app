@@ -91,4 +91,17 @@ describe("Password reset", () => {
         expect(response.status).toBe(200);
         expect(response.body.message).toBe("Password reset email sent");
     });
+
+    it("creates a reset OTP for an existing account", async () => {
+        const account = await registerTestUser("forgot");
+
+        const response = await request(app)
+            .post("/api/password/forgot")
+            .send({ email: account.payload.email });
+
+        expect(response.status).toBe(201);
+
+        const otp = await OtpCode.findOne({ email: account.payload.email });
+        expect(otp).not.toBeNull();
+    });
 });
