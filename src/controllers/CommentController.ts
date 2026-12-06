@@ -152,23 +152,29 @@ export const replyToComment = async (req: express.Request | any, res: express.Re
             message: "Post not found!",
         })
     }
-    
+
+    const postId = typeof comment.post === "object" && comment.post && "_id" in comment.post
+        ? String((comment.post as any)._id)
+        : String(comment.post);
+
     await storePostComment({
-        post: comment.post.toString() || '', 
-        user: auth.id, 
+        post: postId,
+        user: auth.id,
         text,
         parentCommentId: commentId
     });
 
     await createNotification({
         io: req.app.get("io"),
-        //@ts-ignore
-        recipient: comment?.user,
-        sender: auth.id, 
+        recipient: typeof comment.user === "object" && comment.user && "_id" in comment.user
+            ? String((comment.user as any)._id)
+            : String(comment.user),
+        sender: auth.id,
         type: "COMMENT_REPLY",
-        post: comment.post.toString() || '',
+        post: postId,
         comment: commentId,
-        message: `${auth.username} replied to your comment.`
+        message: `${auth.username} replied to your comment.`,
+        chat: null,
     });
 
     return res.status(200).json({
