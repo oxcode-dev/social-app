@@ -5,6 +5,13 @@ import {
     fetchUserByEmailOrUsername
 } from '../services/userServices.ts';
 import { clearTokenCookie, createToken, setTokenCookie, verifyToken } from '../utils/jwt.ts';
+import {
+    createSession,
+    findActiveSession,
+    revokeAllSessions,
+    revokeSession,
+    rotateSession,
+} from "../services/sessionService.ts";
 
 const ACCESS_TOKEN_SECONDS = 15 * 60;
 const MONTH = 30 * 24 * 60 * 60; // in seconds
@@ -38,6 +45,11 @@ export const userRegistration = async (req: express.Request, res: express.Respon
 
     const token = createToken(payload, ACCESS_TOKEN_SECONDS);
     const refresh_token = createToken(payload, MONTH);
+
+    await createSession(savedUser.id, refresh_token, {
+        userAgent: req.get("user-agent"),
+        ipAddress: req.ip,
+    });
 
     setTokenCookie(refresh_token, res, 'refreshtoken', MONTH * 1000);
 
