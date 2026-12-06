@@ -6,13 +6,15 @@ import routes from "./routes/index.ts";
 import rateLimiter from "express-rate-limit";
 import http from "http";
 import helmet from "helmet";
-import morgan from "morgan";
 import cors from "cors";
 import compression from "compression";
+import pinoHttp from "pino-http";
+import { randomUUID } from "crypto";
 import { SocketServer } from "./config/socket.ts";
 import { Server } from "socket.io";
 import { pathToFileURL } from "url";
 import { handleError, handleUnknownRoute } from "./middlewares/handleErrors.ts";
+import { logger } from "./config/logger.ts";
 
 const app: Application = express();
 const httpServer = http.createServer(app);
@@ -27,9 +29,33 @@ app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.set("io", io);
 
+app.use(pinoHttp({
+  logger,
+  genReqId(req, res) {
+    const incoming = req.headers["x-request-id"];
+    const requestId = typeof incoming === "string" && incoming.trim()
+      ? incoming.trim()
+      : randomUUID();
+
+    res.setHeader("x-request-id", requestId);
+    return requestId;
+  },
+  customLogLevel(_req, res, err) {
+    if (err || res.statusCode >= 500) return "error";
+    if (res.statusCode >= 400) return "warn";
+    return "info";
+  },
+  customSuccessMessage(req, res) {
+    return `${req.method} ${req.url} completed`;
+  },
+  customErrorMessage(req, res, err) {
+    return `${req.method} ${req.url} failed: ${err.message}`;
+  },
+  quietReqLogger: true,
+}));
+
 app.use(compression());
 app.use(helmet());
-app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
@@ -78,7 +104,7 @@ export const startServer = async () => {
 
   const PORT: number = Number(process.env.PORT) || 8800;
   return httpServer.listen(PORT, "0.0.0.0", () => {
-    console.log(`🟢 Server running on port ${PORT}`);
+    logger.info(`🟢 Server running on port ${PORT}`);
   });
 };
 
@@ -88,7 +114,7 @@ const isDirectRun = process.argv[1]
 
 if (isDirectRun) {
   startServer().catch((error) => {
-    console.error("Failed to start server", error);
+    logger.error("Failed to start server", error);
     process.exitCode = 1;
   });
 }
