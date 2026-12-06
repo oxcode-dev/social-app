@@ -88,8 +88,8 @@ describe("Password reset", () => {
             .post("/api/password/forgot")
             .send({ email: account.payload.email });
 
-        expect(response.status).toBe(200);
-        expect(response.body.message).toBe("Password reset email sent");
+        expect(response.status).toBe(201);
+        expect(response.body.message).toBe("Password reset OTP sent successfully! Please check your email.");
     });
 
     it("creates a reset OTP for an existing account", async () => {
