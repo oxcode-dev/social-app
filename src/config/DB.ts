@@ -1,5 +1,6 @@
 import mongoose from "mongoose"
 import { MONGO_URI } from "./index.ts";
+import { logger } from "./logger.ts";
 
 const connectDB = async () => {
     if (!MONGO_URI) {
@@ -12,10 +13,10 @@ const connectDB = async () => {
 
     try {
         await mongoose.connect(MONGO_URI);
-        console.log('MongoDB Database connected');
+        logger.info({ database: mongoose.connection.name }, "MongoDB database connected");
         return mongoose.connection;
     } catch (error) {
-        console.error('MongoDB Database connection error:', error);
+        logger.error({ err: error }, "MongoDB database connection failed");
         throw error;
     }
 }

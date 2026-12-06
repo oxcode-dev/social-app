@@ -1,5 +1,6 @@
 import express from "express";
 import { isProduction } from "../config/index.ts";
+import { logger } from "../config/logger.ts";
 
 
 export const handleUnknownRoute = (req: express.Request, res: express.Response) => {
@@ -14,7 +15,7 @@ export const handleError = (err: any, _req: express.Request, res: express.Respon
     return;
   }
 
-  console.error(err);
+  logger.error(err);
 
   if (err.name === "ValidationError") {
     const errors = Object.values(err.errors).map((e: any) => e.message);
