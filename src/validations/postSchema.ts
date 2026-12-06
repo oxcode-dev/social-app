@@ -9,6 +9,5 @@ export const postDetailsSchema = z.object({
 
 
 export const postCommentSchema = z.object({
-    comment: z.string().min(2, { message: "Caption must be at least 2 characters long" }),
-    // image: z.string().optional()//.min(2, { message: "Image must be at least 2 characters long" }),
+    text: z.string().trim().min(2, { message: "Comment must be at least 2 characters long" }).max(1000),
 })
