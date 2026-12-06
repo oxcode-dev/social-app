@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import app from "../../src/index.ts";
 import { OtpCode } from "../../src/models/otpCode.ts";
 import { registerTestUser } from "../helpers/social.ts";
+
+vi.mock("../../src/config/mails.ts", () => ({
+    PasswordResetMail: vi.fn().mockResolvedValue(undefined),
+}));
 
 describe("Password reset", () => {
     it("rejects forgot-password requests for unknown emails", async () => {
@@ -75,5 +79,16 @@ describe("Password reset", () => {
             });
 
         expect(login.status).toBe(201);
+    });
+
+    it("sends a forgot-password email for registered emails", async () => {
+        const account = await registerTestUser("forgotpassword");
+
+        const response = await request(app)
+            .post("/api/password/forgot")
+            .send({ email: account.payload.email });
+
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe("Password reset email sent");
     });
 });
