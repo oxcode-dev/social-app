@@ -1,4 +1,5 @@
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
 
 import { authRouter } from './authRoute.ts';
 import { passwordResetRouter } from './passwordResetRouter.ts';
@@ -11,6 +12,8 @@ import { notificationRouter } from './notificationRoute.ts';
 import { commentRouter } from './commentRoute.ts';
 import { mediaRouter } from './mediaRoute.ts';
 import { moderationRouter } from './moderationRoute.ts';
+import { openApiDocument } from '../config/swagger.ts';
+import { metricsRegistry } from '../config/metrics.ts';
 
 const routes = (app: express.Application) => {
     app.use('/api/auth', authRouter)
@@ -27,7 +30,14 @@ const routes = (app: express.Application) => {
 
     app.get('/api/test', (_req, res) => {
         res.status(200).json({ status: 'success', message: 'API is available' });
-    })
+    });
+
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+
+    app.get('/metrics', async (_req, res) => {
+        res.setHeader('Content-Type', metricsRegistry.contentType);
+        res.status(200).send(await metricsRegistry.metrics());
+    });
 }
 
 export default routes
