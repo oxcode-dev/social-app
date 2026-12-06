@@ -12,14 +12,17 @@ export const createSession = async (
 ) => {
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
-  return Session.create({
+  const data: any = {
     user: userId,
     refreshTokenHash: hashRefreshToken(refreshToken),
     familyId: uuid(),
-    userAgent: metadata.userAgent,
-    ipAddress: metadata.ipAddress,
     expiresAt,
-  });
+  };
+
+  if (metadata.userAgent) data.userAgent = metadata.userAgent;
+  if (metadata.ipAddress) data.ipAddress = metadata.ipAddress;
+
+  return Session.create(data);
 };
 
 export const findActiveSession = async (refreshToken: string) => {
@@ -42,14 +45,19 @@ export const rotateSession = async (
   current.revokedAt = new Date();
   await current.save();
 
-  return Session.create({
+  const data: any = {
     user: current.user,
     refreshTokenHash: hashRefreshToken(nextRefreshToken),
     familyId: current.familyId,
-    userAgent: metadata.userAgent || current.userAgent,
-    ipAddress: metadata.ipAddress || current.ipAddress,
     expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-  });
+  };
+
+  const userAgent = metadata.userAgent || current.userAgent;
+  const ipAddress = metadata.ipAddress || current.ipAddress;
+  if (userAgent) data.userAgent = userAgent;
+  if (ipAddress) data.ipAddress = ipAddress;
+
+  return Session.create(data);
 };
 
 export const revokeSession = async (refreshToken: string) => {

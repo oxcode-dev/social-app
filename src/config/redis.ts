@@ -1,4 +1,4 @@
-import Redis from "ioredis";
+import { Redis } from "ioredis";
 import { env } from "./env.ts";
 import { logger } from "./logger.ts";
 
@@ -12,7 +12,7 @@ export const redis = env.REDIS_URL
 
 if (redis) {
   redis.on("connect", () => logger.info("Redis connected"));
-  redis.on("error", (error) => logger.error({ err: error }, "Redis connection error"));
+  redis.on("error", (error: Error) => logger.error({ err: error }, "Redis connection error"));
 }
 
 export const connectRedis = async () => {

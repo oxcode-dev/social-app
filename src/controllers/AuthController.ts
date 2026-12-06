@@ -16,6 +16,14 @@ import {
 const ACCESS_TOKEN_SECONDS = 15 * 60;
 const MONTH = 30 * 24 * 60 * 60; // in seconds
 
+const sessionMetadata = (req: express.Request) => {
+    const metadata: { userAgent?: string; ipAddress?: string } = {};
+    const userAgent = req.get("user-agent");
+    if (userAgent) metadata.userAgent = userAgent;
+    if (req.ip) metadata.ipAddress = req.ip;
+    return metadata;
+};
+
 export const userRegistration = async (req: express.Request, res: express.Response) => {
 
     const { email, password, first_name, last_name, username } = req.body;
@@ -46,10 +54,7 @@ export const userRegistration = async (req: express.Request, res: express.Respon
     const token = createToken(payload, ACCESS_TOKEN_SECONDS);
     const refresh_token = createToken(payload, MONTH);
 
-    await createSession(savedUser.id, refresh_token, {
-        userAgent: req.get("user-agent"),
-        ipAddress: req.ip,
-    });
+    await createSession(savedUser.id, refresh_token, sessionMetadata(req));
 
     setTokenCookie(refresh_token, res, 'refreshtoken', MONTH * 1000);
 
@@ -92,10 +97,7 @@ export const userLogin = async (req: express.Request, res: express.Response) => 
     const token = createToken(payload, ACCESS_TOKEN_SECONDS);
     const refresh_token = createToken(payload, MONTH);
 
-    await createSession(user.id, refresh_token, {
-        userAgent: req.get("user-agent"),
-        ipAddress: req.ip,
-    });
+    await createSession(user.id, refresh_token, sessionMetadata(req));
 
     setTokenCookie(refresh_token, res, 'refreshtoken', MONTH * 1000);
     
@@ -175,10 +177,7 @@ export const refreshToken = async (req: express.Request, res: express.Response) 
     const access_token = createToken(payload, ACCESS_TOKEN_SECONDS);
     const next_refresh_token = createToken(payload, MONTH);
 
-    const rotated = await rotateSession(refresh_token, next_refresh_token, {
-        userAgent: req.get("user-agent"),
-        ipAddress: req.ip,
-    });
+    const rotated = await rotateSession(refresh_token, next_refresh_token, sessionMetadata(req));
 
     if (!rotated) {
         return res.status(401).json({ success: false, msg: "Refresh session could not be rotated." });
