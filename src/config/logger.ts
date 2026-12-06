@@ -23,6 +23,7 @@ export const logger = pino({
       "refresh_token",
       "access_token",
       "token",
+      "res.headers.set-cookie",
       "set-cookie",
     ],
     censor: "[REDACTED]",
