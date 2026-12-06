@@ -9,6 +9,7 @@ import { userRouter } from './userRoute.ts';
 import { followingsRouter } from './followingsRoute.ts';
 import { notificationRouter } from './notificationRoute.ts';
 import { commentRouter } from './commentRoute.ts';
+import { mediaRouter } from './mediaRoute.ts';
 
 const routes = (app: express.Application) => {
     app.use('/api/auth', authRouter)
@@ -20,6 +21,7 @@ const routes = (app: express.Application) => {
     app.use('/api/users', userRouter)
     app.use('/api/followings', followingsRouter)
     app.use('/api/notifications', notificationRouter)
+    app.use('/api/media', mediaRouter)
 
     app.get('/api/test', (_req, res) => {
         res.status(200).json({ status: 'success', message: 'API is available' });
