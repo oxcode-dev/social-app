@@ -15,6 +15,8 @@ export interface IUser {
     saved: string[]; // Assuming these are post IDs
     followers: string[]; // Assuming these are user IDs
     followings: string[]; // Assuming these are user IDs
+    isPrivate?: boolean;
+    followRequests?: string[];
 }
 
 export interface AuthUserType {
@@ -31,6 +33,8 @@ export interface AuthUserType {
     saved: string[]; // Assuming these are post IDs
     followers: string[]; // Assuming these are user IDs
     followings: string[]; // Assuming these are user IDs
+    isPrivate?: boolean;
+    followRequests?: string[];
 }
 
 export interface DataStoredInToken {
