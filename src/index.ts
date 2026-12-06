@@ -14,7 +14,7 @@ import { SocketServer } from "./config/socket.ts";
 import { Server } from "socket.io";
 import { pathToFileURL } from "url";
 import { handleError, handleUnknownRoute } from "./middlewares/handleErrors.ts";
-import { logger } from "./config/logger.ts";
+import { logger, isTestEnvironment } from "./config/logger.ts";
 
 const app: Application = express();
 const httpServer = http.createServer(app);
@@ -52,6 +52,7 @@ app.use(pinoHttp({
     return `${req.method} ${req.url} failed: ${err.message}`;
   },
   quietReqLogger: true,
+  autoLogging: !isTestEnvironment,
 }));
 
 app.use(compression());
