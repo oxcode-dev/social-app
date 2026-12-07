@@ -5,7 +5,7 @@ import { type RequestWithUser, type PaginationType } from '../types/index.ts';
 export const getAllUsers = async (_req: any, res: express.Response) => {
 
     const users = await User.find()
-        .select("first_name last_name username avatar bio");
+        .select("first_name last_name username avatar bio email");
 
     res.status(200).json({
         users,
