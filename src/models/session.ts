@@ -18,7 +18,7 @@ const sessionSchema = new Schema<IUserSession>(
     userAgent: { type: String },
     ipAddress: { type: String },
     revokedAt: { type: Date },
-    expiresAt: { type: Date, required: true, index: true },
+    expiresAt: { type: Date, required: true },
   },
   { timestamps: true }
 );
