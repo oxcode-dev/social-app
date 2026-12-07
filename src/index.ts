@@ -105,7 +105,7 @@ io.on("connection", (socket) => {
 export const startServer = async () => {
   await connectDB();
 
-  const PORT: number = Number(process.env.PORT) || 8800;
+  const PORT: number = Number(process.env.PORT) || 8888;
   return httpServer.listen(PORT, "0.0.0.0", () => {
     logger.info(`🟢 Server running on port ${PORT}`);
   });
