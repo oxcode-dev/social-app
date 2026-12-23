@@ -1,7 +1,15 @@
 import { Chat } from "../models/chat.ts";
 import { Conversation } from "../models/conversation.ts";
+import { User } from "../models/user.ts";
+import { usersAreBlocked } from "./relationshipService.ts";
 
 export const storeMessage = async (userId: string, recipientId: string, text: string) => {
+    if (userId === recipientId) {
+        throw Object.assign(new Error("You cannot message yourself"), { statusCode: 400 });
+    }
+    if (!(await User.exists({ _id: recipientId })) || await usersAreBlocked(userId, recipientId)) {
+        throw Object.assign(new Error("Recipient not found"), { statusCode: 404 });
+    }
     const conversation = await Conversation.findOneAndUpdate(
         {
             $or: [

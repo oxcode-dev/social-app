@@ -24,6 +24,17 @@ export const fetchAllPostsWithPagination = async (skip: number, limit: number) =
         .limit(limit)
 }
 
+export const fetchPostsByAuthors = async (authorIds: string[], skip: number, limit: number) =>
+    Post.find({ postedBy: { $in: authorIds } })
+        .populate("postedBy", "username id first_name last_name")
+        .populate("likes", "username id first_name last_name")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit);
+
+export const countPostsByAuthors = async (authorIds: string[]) =>
+    Post.countDocuments({ postedBy: { $in: authorIds } });
+
 export const fetchUserPostsWithPagination = async (userId: string, skip: number, limit: number) => {
     return await Post.find({ postedBy: userId})
         .populate("postedBy", "username id first_name last_name")

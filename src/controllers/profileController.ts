@@ -9,6 +9,7 @@ import { deleteCommentsByUserId } from '../services/commentRepository.ts';
 import { deleteNotificationsByUserId } from '../services/notificationService.ts';
 import { deleteChatsByUserId } from '../services/conversationService.ts';
 import { revokeAllSessions } from '../services/sessionService.ts';
+import { canViewUserContent } from "../services/relationshipService.ts";
 
 export const getUserDetails = async (req: RequestWithUser, res: express.Response) => {
     const requestedId = typeof req.params.id === "string" ? req.params.id : undefined;
@@ -24,6 +25,10 @@ export const getUserDetails = async (req: RequestWithUser, res: express.Response
 
     if (!user) {
         return res.status(404).json({ success: false, msg: "User does not exist." });
+    }
+
+    if (requestedId && !(await canViewUserContent(userId, String(auth?.id || "")))) {
+        return res.status(404).json({ success: false, message: "User does not exist." });
     }
 
     let data = {

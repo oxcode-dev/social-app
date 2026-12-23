@@ -71,11 +71,11 @@ export const fetchUserAndFollowingsById = async (userId: string) => {
     return await User.findById(userId)
         .populate({
             path: "followings",
-            select: "username id first_name last_name email",
+            select: "username id first_name last_name avatar",
         })
         .populate({
             path: "followers",
-            select: "username id first_name last_name email",
+            select: "username id first_name last_name avatar",
         })
 }
 

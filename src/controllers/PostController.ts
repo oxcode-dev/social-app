@@ -7,7 +7,10 @@ import {
     fetchUserPostsWithPagination,
     countFeedPosts,
     fetchFeedPosts,
+    countPostsByAuthors,
+    fetchPostsByAuthors,
 } from '../services/PostService.ts';
+import { canViewUserContent, getVisibleFeedAuthorIds } from "../services/relationshipService.ts";
 
 export const createPost = async (req: RequestWithUser, res: express.Response) => {
     const auth = req?.user;
@@ -32,8 +35,9 @@ export const createPost = async (req: RequestWithUser, res: express.Response) =>
 export const getPosts = async (req: RequestWithUser & PaginationType, res: express.Response) => {
     const { page, limit, skip } = req as PaginationType;
 
-    const totalCount = await countAllPosts();
-    const posts = await fetchAllPostsWithPagination(skip, limit);
+    const authorIds = await getVisibleFeedAuthorIds(req.user.id);
+    const totalCount = await countPostsByAuthors(authorIds);
+    const posts = await fetchPostsByAuthors(authorIds, skip, limit);
 
     let data = {
         posts: posts,   
@@ -54,6 +58,10 @@ export const getUserPosts = async (req: RequestWithUser & PaginationType, res: e
     const { page, limit, skip } = req as PaginationType;
 
     const user_id = req.params.userId as string;
+
+    if (!(await canViewUserContent(user_id, req.user.id))) {
+        return res.status(404).json({ success: false, message: "User or posts not found" });
+    }
 
     const totalCount = await countAllUserPosts(user_id);
     const posts = await fetchUserPostsWithPagination(user_id, skip, limit);
@@ -79,7 +87,7 @@ export const getFeedPosts = async (req: any, res: express.Response) => {
 
     const user =  req.user;
 
-    const feedUsers = [...user.followings, ...user.followers, user._id];
+    const feedUsers = await getVisibleFeedAuthorIds(user.id);
 
     const totalCount = await countFeedPosts(feedUsers);
     const posts = await fetchFeedPosts(feedUsers, skip, limit);
@@ -107,6 +115,11 @@ export const getPost = async (req: express.Request | any, res: express.Response)
         return res.status(404).send({
             message: "Post not found!",
         })
+    }
+
+    const authorId = String((post.postedBy as any)._id || post.postedBy);
+    if (!(await canViewUserContent(authorId, String(req.user.id)))) {
+        return res.status(404).json({ message: "Post not found!" });
     }
 
     let data = {
@@ -187,6 +200,11 @@ export const getPostLikes = async (req: express.Request | any, res: express.Resp
         return res.status(404).send({
             message: "Post not found!",
         })
+    }
+
+    const authorId = String((post.postedBy as any)._id || post.postedBy);
+    if (!(await canViewUserContent(authorId, String(req.user.id)))) {
+        return res.status(404).json({ message: "Post not found!" });
     }
 
     let data = {

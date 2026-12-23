@@ -2,6 +2,7 @@ import express from 'express';
 import { fetchUserAndFollowingsById, fetchUserById, fetchUserByIdAndFollowerId, followUserSystem, unfollowUserSystem } from "../services/userServices.ts";
 import { type RequestWithUser } from '../types/index.ts';
 import { createNotification } from '../services/notificationService.ts';
+import { usersAreBlocked } from "../services/relationshipService.ts";
 
 export const followUser = async (req: RequestWithUser, res: express.Response) => {
     const auth = req?.user;
@@ -14,6 +15,10 @@ export const followUser = async (req: RequestWithUser, res: express.Response) =>
     const targetUser = await fetchUserById(userIdToFollow);
 
     if (!targetUser) {
+        return res.status(404).json({ msg: "User not found." });
+    }
+
+    if (await usersAreBlocked(String(auth.id), userIdToFollow)) {
         return res.status(404).json({ msg: "User not found." });
     }
 
