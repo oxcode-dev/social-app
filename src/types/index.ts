@@ -16,6 +16,7 @@ export interface IUser {
     followers: string[]; // Assuming these are user IDs
     followings: string[]; // Assuming these are user IDs
     isPrivate?: boolean;
+    role?: "user" | "moderator" | "admin";
     followRequests?: string[];
 }
 

@@ -56,6 +56,12 @@ const userSchema = new Schema<IUser>({
         default: false,
         index: true,
     },
+    role: {
+        type: String,
+        enum: ["user", "moderator", "admin"],
+        default: "user",
+        required: true,
+    },
     followRequests: [
         {
             type: mongoose.Schema.Types.ObjectId,
