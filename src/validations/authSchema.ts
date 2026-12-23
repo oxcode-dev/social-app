@@ -23,8 +23,7 @@ export const forgotPasswordSchema = z.object({
 })
 
 export const resetPasswordSchema = z.object({
-    otp: z.number()
-        .min(4, { message: "OTP code must be at least 4 characters long" }),
+    otp: z.coerce.string().regex(/^\d{6}$/, "OTP code must be a 6-digit number"),
     new_password: z.string().min(6, { message: "Password must be at least 6 characters long" })
         .regex(
             /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{6,}$/,

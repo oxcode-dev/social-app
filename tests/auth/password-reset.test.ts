@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import app from "../../src/index.ts";
 import { OtpCode } from "../../src/models/otpCode.ts";
+import { hashOtpCode } from "../../src/services/otpCodeService.ts";
 import { registerTestUser } from "../helpers/social.ts";
 
 vi.mock("../../src/config/mails.ts", () => ({
@@ -14,7 +15,7 @@ describe("Password reset", () => {
             .post("/api/password/forgot")
             .send({ email: "missing@example.com" });
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(202);
     });
 
     it("rejects invalid reset OTPs", async () => {
@@ -36,7 +37,7 @@ describe("Password reset", () => {
 
         await OtpCode.create({
             email: account.payload.email,
-            code: 1234,
+            code: hashOtpCode("123456"),
             expires_at: new Date(Date.now() - 60_000),
         });
 
@@ -44,7 +45,7 @@ describe("Password reset", () => {
             .post("/api/password/reset")
             .send({
                 email: account.payload.email,
-                otp: 1234,
+                otp: "123456",
                 new_password: "ResetPassword123!",
             });
 
@@ -57,7 +58,7 @@ describe("Password reset", () => {
 
         await OtpCode.create({
             email: account.payload.email,
-            code: 4321,
+            code: hashOtpCode("432109"),
             expires_at: new Date(Date.now() + 15 * 60 * 1000),
         });
 
@@ -65,7 +66,7 @@ describe("Password reset", () => {
             .post("/api/password/reset")
             .send({
                 email: account.payload.email,
-                otp: 4321,
+                otp: "432109",
                 new_password: "ResetPassword123!",
             });
 

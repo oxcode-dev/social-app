@@ -8,6 +8,7 @@ import { deletePostsByUserId } from '../services/PostService.ts';
 import { deleteCommentsByUserId } from '../services/commentRepository.ts';
 import { deleteNotificationsByUserId } from '../services/notificationService.ts';
 import { deleteChatsByUserId } from '../services/conversationService.ts';
+import { revokeAllSessions } from '../services/sessionService.ts';
 
 export const getUserDetails = async (req: RequestWithUser, res: express.Response) => {
     const requestedId = typeof req.params.id === "string" ? req.params.id : undefined;
@@ -94,6 +95,7 @@ export const changePassword = async (req: RequestWithUser, res: express.Response
     const hashedPassword = await bcrypt.hash(password, 12);
 
     await updateUserPassword(user._id, { password: hashedPassword })
+    await revokeAllSessions(user.id);
 
     let data = {
         status: "success",
@@ -139,6 +141,7 @@ export const deleteProfile = async (req: RequestWithUser, res: express.Response)
 
         // Delete user's chats and conversations
         deleteChatsByUserId(user.id),
+        revokeAllSessions(user.id),
 
         unfollowUserSystemByDeletedUser(userId),
 

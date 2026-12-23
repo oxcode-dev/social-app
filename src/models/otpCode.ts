@@ -4,7 +4,7 @@ import mongoose, { Schema } from "mongoose";
 export interface IOtpCode {
   _id: string;
   email: string;
-  code: number;
+    code: string;
   expires_at: Date;
 }
 
@@ -15,9 +15,10 @@ const otpCodeSchema = new Schema<IOtpCode>({
         unique: true,
     },
     code: {
-        type: Number,
+        type: String,
         required: true,
-        length: 4,
+        minlength: 64,
+        maxlength: 64,
     },
     expires_at: {
         type: Date,

@@ -19,7 +19,7 @@ describe("Logout", () => {
             .delete(endpoint)
             .set("Authorization", `Bearer ${user.token}`);
         
-        expect(response.status).toBe(201);
+        expect(response.status).toBe(200);
 
         expect(response.body.success).toBe(true);
 

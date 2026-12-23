@@ -1,9 +1,13 @@
 // import type { OtpCodeType } from "../types/index.ts";
 
 import { type IOtpCode, OtpCode } from "../models/otpCode.ts";
+import crypto from "crypto";
+
+export const hashOtpCode = (code: string | number) =>
+    crypto.createHash("sha256").update(String(code)).digest("hex");
 
 export const fetchOtpCodeByEmailAndOtp = async (email: string, otp: number) => {
-    return await OtpCode.findOne({ email, code: otp } );
+    return await OtpCode.findOne({ email, code: hashOtpCode(otp) } );
 };
 
 export const destroyOtpCode = async (): Promise<any> => {

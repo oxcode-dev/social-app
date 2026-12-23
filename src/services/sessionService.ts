@@ -39,11 +39,27 @@ export const rotateSession = async (
   nextRefreshToken: string,
   metadata: { userAgent?: string; ipAddress?: string } = {}
 ) => {
-  const current = await findActiveSession(refreshToken);
-  if (!current) return null;
+  const hash = hashRefreshToken(refreshToken);
+  const current = await Session.findOneAndUpdate(
+    {
+      refreshTokenHash: hash,
+      revokedAt: { $exists: false },
+      expiresAt: { $gt: new Date() },
+    },
+    { $set: { revokedAt: new Date() } },
+    { returnDocument: "before" }
+  );
 
-  current.revokedAt = new Date();
-  await current.save();
+  if (!current) {
+    const replayed = await Session.findOne({ refreshTokenHash: hash, revokedAt: { $exists: true } });
+    if (replayed) {
+      await Session.updateMany(
+        { familyId: replayed.familyId, revokedAt: { $exists: false } },
+        { $set: { revokedAt: new Date() } }
+      );
+    }
+    return null;
+  }
 
   const data: any = {
     user: current.user,
