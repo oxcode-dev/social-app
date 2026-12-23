@@ -18,6 +18,8 @@ import { logger, isTestEnvironment } from "./config/logger.ts";
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "./config/index.ts";
 import { User } from "./models/user.ts";
+import mongoose from "mongoose";
+import { httpRequestDuration } from "./config/metrics.ts";
 
 const app: Application = express();
 const httpServer = http.createServer(app);
@@ -76,6 +78,16 @@ app.use(pinoHttp({
   autoLogging: !isTestEnvironment,
 }));
 
+app.use((req, res, next) => {
+  const startedAt = process.hrtime.bigint();
+  res.once("finish", () => {
+    const durationSeconds = Number(process.hrtime.bigint() - startedAt) / 1e9;
+    const route = (req.route as { path?: string } | undefined)?.path || "unmatched";
+    httpRequestDuration.observe({ method: req.method, route, status_code: String(res.statusCode) }, durationSeconds);
+  });
+  next();
+});
+
 app.use(compression());
 app.use(helmet());
 app.use(express.json({ limit: "1mb" }));
@@ -111,6 +123,14 @@ app.use(rateLimiter({
 
 app.get("/health", (_req, res) => {
   res.status(200).json({ status: "ok", uptime: process.uptime() });
+});
+
+app.get("/readyz", (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({
+    status: ready ? "ready" : "not-ready",
+    dependencies: { mongodb: ready ? "connected" : "disconnected" },
+  });
 });
 
 app.use("/uploads", express.static("uploads", { maxAge: "7d", immutable: true }));

@@ -9,6 +9,7 @@ import {
 
 import { type PaginationType } from '../types/index.ts';
 import { createNotification } from '../services/notificationService.ts';
+import { canViewUserContent } from "../services/relationshipService.ts";
 
 export const addComments = async (req: express.Request | any, res: express.Response) => {
     const postId = req.params.id as string;
@@ -25,6 +26,10 @@ export const addComments = async (req: express.Request | any, res: express.Respo
             success: false,
             message: "Post not found!",
         })
+    }
+
+    if (!(await canViewUserContent(String((post.postedBy as any)._id || post.postedBy), String(auth.id)))) {
+        return res.status(404).json({ success: false, message: "Post not found" });
     }
 
     
@@ -54,6 +59,11 @@ export const addComments = async (req: express.Request | any, res: express.Respo
 
 export const getPostComments = async (req: any, res: express.Response) => {
     const postId = req.params.id as string;
+
+    const post = await fetchPost(postId);
+    if (!post || !(await canViewUserContent(String((post.postedBy as any)._id || post.postedBy), String(req.user.id)))) {
+        return res.status(404).json({ success: false, message: "Post not found" });
+    }
 
     const { page, limit, skip } = req as PaginationType;
 
