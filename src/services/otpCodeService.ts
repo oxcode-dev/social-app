@@ -6,7 +6,7 @@ import crypto from "crypto";
 export const hashOtpCode = (code: string | number) =>
     crypto.createHash("sha256").update(String(code)).digest("hex");
 
-export const fetchOtpCodeByEmailAndOtp = async (email: string, otp: number) => {
+export const fetchOtpCodeByEmailAndOtp = async (email: string, otp: string | number) => {
     return await OtpCode.findOne({ email, code: hashOtpCode(otp) } );
 };
 

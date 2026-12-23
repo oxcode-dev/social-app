@@ -35,22 +35,23 @@ export const forgotPassword = async (req: express.Request, res: express.Response
 }
 
 export const resetPassword = async (req: express.Request, res: express.Response) => {
-    const { email, otp, new_password } = req.body as { email: string, otp: number, new_password: string };
+    const { email, otp, new_password } = req.body as { email: string, otp: string, new_password: string };
 
     const user = await fetchUserByEmail(email);
 
     if(!user) {
-        return res.status(400).json({ message: 'User not found' });
+        return res.status(400).json({ message: "Invalid or expired password reset code" });
     }
 
     const otpCode = await fetchOtpCodeByEmailAndOtp(email, otp);
 
     if(!otpCode) {
-        return res.status(400).json({ message: "Invalid OTP" });
+        return res.status(400).json({ message: "Invalid or expired password reset code" });
     }
 
     if(otpCode.expires_at < new Date()) {
-        return res.status(400).json({ message: "OTP has expired" });
+        await deleteOtpCodeByEmail(email);
+        return res.status(400).json({ message: "Invalid or expired password reset code" });
     }
     
     const hashedPassword = await bcrypt.hash(new_password, 12);
