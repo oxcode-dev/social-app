@@ -11,6 +11,14 @@ import { type PaginationType } from '../types/index.ts';
 import { createNotification } from '../services/notificationService.ts';
 import { canViewUserContent } from "../services/relationshipService.ts";
 
+const canViewComment = async (comment: any, viewerId: string) => {
+    if (!comment) return false;
+    const postId = String(comment.post?._id || comment.post);
+    const post = await fetchPost(postId);
+    if (!post) return false;
+    return canViewUserContent(String((post.postedBy as any)._id || post.postedBy), viewerId);
+};
+
 export const addComments = async (req: express.Request | any, res: express.Response) => {
     const postId = req.params.id as string;
 
@@ -97,6 +105,10 @@ export const getComment = async (req: express.Request | any, res: express.Respon
         })
     }
 
+    if (!(await canViewComment(comment, String(req.user.id)))) {
+        return res.status(404).json({ success: false, message: "Comment not found" });
+    }
+
     let data = {
         comment: comment, 
         status: "success",
@@ -110,6 +122,11 @@ export const deleteComment = async (req: express.Request | any, res: express.Res
     const commentId = req.params.id as string;
 
     const auth = req.user;
+
+    const comment = await fetchComment(commentId);
+    if (!(await canViewComment(comment, String(auth.id)))) {
+        return res.status(404).json({ success: false, message: "Comment not found" });
+    }
 
     const deleted = await deleteCommentPost(commentId, auth.id);
 
@@ -127,6 +144,10 @@ export const likePostComment = async (req: express.Request | any, res: express.R
     const commentId = req.params.id as string;
     const auth = req.user;
 
+    if (!(await canViewComment(await fetchComment(commentId), String(auth.id)))) {
+        return res.status(404).json({ success: false, message: "Comment not found" });
+    }
+
     await likeComment(commentId, auth.id);
 
     return res.status(200).json({
@@ -138,6 +159,10 @@ export const likePostComment = async (req: express.Request | any, res: express.R
 export const unLikePostComment = async (req: express.Request | any, res: express.Response) => {
     const commentId = req.params.id as string;
     const auth = req.user;
+
+    if (!(await canViewComment(await fetchComment(commentId), String(auth.id)))) {
+        return res.status(404).json({ success: false, message: "Comment not found" });
+    }
 
     await unLikeComment(commentId, auth.id);
 
@@ -161,6 +186,10 @@ export const replyToComment = async (req: express.Request | any, res: express.Re
             status: "error",
             message: "Post not found!",
         })
+    }
+
+    if (!(await canViewComment(comment, String(auth.id)))) {
+        return res.status(404).json({ success: false, message: "Comment not found" });
     }
 
     const postId = typeof comment.post === "object" && comment.post && "_id" in comment.post
@@ -195,6 +224,10 @@ export const replyToComment = async (req: express.Request | any, res: express.Re
 
 export const getCommentReplies = async (req: any, res: express.Response) => {
     const commentId = req.params.id as string;
+
+    if (!(await canViewComment(await fetchComment(commentId), String(req.user.id)))) {
+        return res.status(404).json({ success: false, message: "Comment not found" });
+    }
 
     const { page, limit, skip } = req as PaginationType;    
 
