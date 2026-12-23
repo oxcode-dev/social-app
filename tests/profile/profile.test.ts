@@ -113,4 +113,30 @@ describe("Profile operations", () => {
         expect(response.status).toBe(200);
         expect(response.body.user.username).toBe(account.payload.username);
     });
+
+    it("hides private profiles until a follow request is approved", async () => {
+        const owner = await registerTestUser("privateowner");
+        const viewer = await registerTestUser("privateviewer");
+
+        const privateProfile = await authPut(owner.token, "/api/profile", {
+            first_name: owner.payload.first_name,
+            last_name: owner.payload.last_name,
+            username: owner.payload.username,
+            email: owner.payload.email,
+            isPrivate: true,
+        });
+        expect(privateProfile.status).toBe(201);
+
+        const hidden = await authGet(viewer.token, `/api/users/${owner.user.id}`);
+        expect(hidden.status).toBe(404);
+
+        const request = await authPut(viewer.token, `/api/followings/${owner.user.id}/follow`, {});
+        expect(request.status).toBe(202);
+
+        const approved = await authPut(owner.token, `/api/followings/requests/${viewer.user.id}/approve`, {});
+        expect(approved.status).toBe(200);
+
+        const visible = await authGet(viewer.token, `/api/users/${owner.user.id}`);
+        expect(visible.status).toBe(200);
+    });
 });

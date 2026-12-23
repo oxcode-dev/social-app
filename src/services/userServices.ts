@@ -19,11 +19,11 @@ export const fetchUserById = async (id: string) => {
 }
 
 export const updateUserPassword = async (id: string, userData: Pick<IUser, 'password'>) => {
-    return await User.findByIdAndUpdate(id, userData, {new: true});
+    return await User.findByIdAndUpdate(id, userData, { returnDocument: "after" });
 } 
 
 export const updateUserDetails = async (id: string, userData: Partial<IUser>) => {
-    return await User.findByIdAndUpdate(id, userData, {new: true});
+    return await User.findByIdAndUpdate(id, userData, { returnDocument: "after" });
 }
 
 export const storeUser = async (user: Omit<IUser, '_id' | 'id' |'posts' | 'saved' | 'followers' | 'followings'>) => {

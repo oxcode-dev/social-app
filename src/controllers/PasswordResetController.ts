@@ -16,15 +16,16 @@ export const forgotPassword = async (req: express.Request, res: express.Response
 
     await deleteOtpCodeByEmail(user.email);
 
+    const resetCode = generatePin(6);
     const newOtpCodeDetails = {
-        code: hashOtpCode(generatePin(6)),
+        code: hashOtpCode(resetCode),
         email: user.email,
         expires_at: new Date(Date.now() + 15 * 60 * 1000) // OTP expires in 15 minutes
     }
 
     const otpCode = await storeOtpCode(newOtpCodeDetails);
 
-    await PasswordResetMail(user.email, otpCode.code);
+    await PasswordResetMail(user.email, resetCode);
 
     let data = {
         status: "success",

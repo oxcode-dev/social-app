@@ -52,7 +52,7 @@ export const storePostComment = async (commentData: storePostCommentType) => {
 export const likeComment = async (commentId: string, userId: string) => {
     const comment = await Comment.findByIdAndUpdate(commentId, {
         $addToSet: { likes: userId }
-    }, { new: true });
+    }, { returnDocument: "after" });
 
     if(!comment) {
         throw new Error("Comment not found");
@@ -64,7 +64,7 @@ export const likeComment = async (commentId: string, userId: string) => {
 export const unLikeComment = async (commentId: string, userId: string) => {
     const comment = await Comment.findByIdAndUpdate(commentId, {
         $pull: { likes: userId }
-    }, { new: true });
+    }, { returnDocument: "after" });
 
     if(!comment) {
         throw new Error("Comment not found");

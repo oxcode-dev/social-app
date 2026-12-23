@@ -73,7 +73,7 @@ export const editPost = async (id: string, authorId: string, data: Pick<IPost, '
     return await Post.findOneAndUpdate(
         { _id: id, postedBy: authorId },
         data,
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
     ).populate("postedBy", "username id first_name last_name")
 }
 

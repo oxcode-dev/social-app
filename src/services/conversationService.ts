@@ -22,7 +22,7 @@ export const storeMessage = async (userId: string, recipientId: string, text: st
             latestMessage: text,
             lastActivity: new Date()
         },
-        { new: true, upsert: true }
+        { returnDocument: "after", upsert: true }
     );
 
     const chat = new Chat({

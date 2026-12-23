@@ -12,7 +12,7 @@ export const blockUser = async (req: express.Request | any, res: express.Respons
   await Block.findOneAndUpdate(
     { blocker: req.user.id, blocked: req.params.id },
     { $setOnInsert: { blocker: req.user.id, blocked: req.params.id } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
   await User.findByIdAndUpdate(req.user.id, { $pull: { followings: req.params.id } });
@@ -36,7 +36,7 @@ export const muteUser = async (req: express.Request | any, res: express.Response
   await Mute.findOneAndUpdate(
     { muter: req.user.id, muted: req.params.id },
     { $setOnInsert: { muter: req.user.id, muted: req.params.id } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
   res.status(200).json({ success: true, message: "User muted" });

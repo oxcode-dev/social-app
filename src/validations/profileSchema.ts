@@ -6,6 +6,7 @@ export const userDetailsSchema = z.object({
     username: z.string().min(2, { message: "Username must be at least 2 characters long" }),
     bio: z.string().optional(),
     email: z.string().email({ message: "Invalid email address" }).trim().toLowerCase(),
+    isPrivate: z.boolean().optional(),
 })
 
 export const changePasswordSchema = z.object({
