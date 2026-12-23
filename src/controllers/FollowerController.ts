@@ -46,7 +46,7 @@ export const followUser = async (req: RequestWithUser, res: express.Response) =>
     await followUserSystem(userIdToFollow, auth?.id);
 
     await createNotification({
-        io: true,
+        io: req.app.get("io"),
         recipient: userIdToFollow,
         sender: auth?._id,
         type: "FOLLOW",

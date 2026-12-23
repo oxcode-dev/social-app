@@ -83,7 +83,7 @@ export const deletePostByIdAndAuthor = async (id: string, author_id: string) => 
     })
 }
 
-export const likeUnlikePostSystem = async (postId: string, userId: string) => {
+export const likeUnlikePostSystem = async (postId: string, userId: string, io?: unknown) => {
     const existingPost = await Post.findById(postId).select("postedBy likes");
 
     if (!existingPost) {
@@ -100,7 +100,7 @@ export const likeUnlikePostSystem = async (postId: string, userId: string) => {
     await Post.findByIdAndUpdate(postId, { $addToSet: { likes: userId } });
 
     await createNotification({
-        io: true,
+        io,
         recipient: existingPost.postedBy.toString(),
         sender: userId,
         type: "LIKE",

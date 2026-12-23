@@ -177,7 +177,7 @@ export const deletePost = async (req: any, res: express.Response) => {
 export const likeUnlikePost = async (req: any, res: express.Response) => {
     const auth = req?.user;
 
-    let response = await likeUnlikePostSystem(req.params.id, auth.id);
+    let response = await likeUnlikePostSystem(req.params.id, auth.id, req.app.get("io"));
 
     if (response.error) {
         return res.status(404).json({

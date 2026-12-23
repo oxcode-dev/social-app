@@ -3,7 +3,7 @@ import { type NotificationType } from "../types/index.ts";
 
 
 export const createNotification = async({
-    io=true,
+    io,
     recipient,
     sender,
     type,

@@ -74,7 +74,7 @@ export interface INotification {
 }
 
 export interface NotificationType {
-    io: any
+    io?: any
     recipient: string 
     sender: string 
     type: string,
