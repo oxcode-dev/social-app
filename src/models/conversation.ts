@@ -9,6 +9,11 @@ const conversationSchema = new mongoose.Schema(
                 required: true,
             }
         ],
+        participantKey: {
+            type: String,
+            unique: true,
+            sparse: true,
+        },
         latestMessage: {
             type: String,
             required: true,

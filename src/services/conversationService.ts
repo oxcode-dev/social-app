@@ -10,20 +10,26 @@ export const storeMessage = async (userId: string, recipientId: string, text: st
     if (!(await User.exists({ _id: recipientId })) || await usersAreBlocked(userId, recipientId)) {
         throw Object.assign(new Error("Recipient not found"), { statusCode: 404 });
     }
-    const conversation = await Conversation.findOneAndUpdate(
-        {
-            $or: [
-                { recipients: [userId, recipientId] },
-                { recipients: [recipientId, userId] },
-            ],
-        },
-        {
-            recipients: [userId, recipientId],
-            latestMessage: text,
-            lastActivity: new Date()
-        },
-        { returnDocument: "after", upsert: true }
-    );
+    const participantKey = [userId, recipientId].sort().join(":");
+    let conversation;
+    try {
+        conversation = await Conversation.findOneAndUpdate(
+            { participantKey },
+            {
+                $set: { latestMessage: text, lastActivity: new Date() },
+                $setOnInsert: { recipients: [userId, recipientId], participantKey },
+            },
+            { returnDocument: "after", upsert: true }
+        );
+    } catch (error: any) {
+        if (error.code !== 11000) throw error;
+        conversation = await Conversation.findOneAndUpdate(
+            { participantKey },
+            { $set: { latestMessage: text, lastActivity: new Date() } },
+            { returnDocument: "after" }
+        );
+        if (!conversation) throw error;
+    }
 
     const chat = new Chat({
         conversation: conversation._id,
