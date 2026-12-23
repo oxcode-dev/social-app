@@ -44,6 +44,10 @@ export const storeMessage = async (userId: string, recipientId: string, text: st
         }
     }
 
+    if (!conversation) {
+        throw new Error("Conversation could not be created");
+    }
+
     const chat = new Chat({
         conversation: conversation._id,
         sender: userId,

@@ -10,6 +10,7 @@ import { deleteNotificationsByUserId } from '../services/notificationService.ts'
 import { deleteChatsByUserId } from '../services/conversationService.ts';
 import { revokeAllSessions } from '../services/sessionService.ts';
 import { canViewUserContent } from "../services/relationshipService.ts";
+import { clearTokenCookie } from "../utils/jwt.ts";
 
 export const getUserDetails = async (req: RequestWithUser, res: express.Response) => {
     const requestedId = typeof req.params.id === "string" ? req.params.id : undefined;
@@ -160,10 +161,7 @@ export const deleteProfile = async (req: RequestWithUser, res: express.Response)
     ]);
 
 
-    res.cookie('token', '', {
-        expires: new Date(Date.now()),
-        httpOnly: true,
-    });
+    clearTokenCookie(res, "refreshtoken");
 
     res.status(200).json({
         success: true,
