@@ -126,9 +126,13 @@ describe("Profile operations", () => {
             isPrivate: true,
         });
         expect(privateProfile.status).toBe(201);
+        const post = await authPost(owner.token, "/api/posts", { caption: "Private post" });
+        expect(post.status).toBe(201);
 
         const hidden = await authGet(viewer.token, `/api/users/${owner.user.id}`);
         expect(hidden.status).toBe(404);
+        const hiddenPosts = await authGet(viewer.token, `/api/posts/user/${owner.user.id}`);
+        expect(hiddenPosts.status).toBe(404);
 
         const request = await authPut(viewer.token, `/api/followings/${owner.user.id}/follow`, {});
         expect(request.status).toBe(202);
@@ -138,5 +142,8 @@ describe("Profile operations", () => {
 
         const visible = await authGet(viewer.token, `/api/users/${owner.user.id}`);
         expect(visible.status).toBe(200);
+        const visiblePosts = await authGet(viewer.token, `/api/posts/user/${owner.user.id}`);
+        expect(visiblePosts.status).toBe(200);
+        expect(visiblePosts.body.posts).toHaveLength(1);
     });
 });

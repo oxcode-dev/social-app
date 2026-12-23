@@ -104,5 +104,6 @@ describe("Password reset", () => {
 
         const otp = await OtpCode.findOne({ email: account.payload.email });
         expect(otp).not.toBeNull();
+        expect(otp?.code).toMatch(/^[a-f0-9]{64}$/);
     });
 });
