@@ -1,6 +1,8 @@
 import express from "express";
 import { Block, Mute, Report } from "../models/moderation.ts";
 import { User } from "../models/user.ts";
+import { Post } from "../models/post.ts";
+import { Comment } from "../models/comment.ts";
 
 export const blockUser = async (req: express.Request | any, res: express.Response) => {
   if (req.params.id === req.user.id) {
@@ -15,6 +17,8 @@ export const blockUser = async (req: express.Request | any, res: express.Respons
 
   await User.findByIdAndUpdate(req.user.id, { $pull: { followings: req.params.id } });
   await User.findByIdAndUpdate(req.params.id, { $pull: { followers: req.user.id } });
+  await User.findByIdAndUpdate(req.user.id, { $pull: { followers: req.params.id, followRequests: req.params.id } });
+  await User.findByIdAndUpdate(req.params.id, { $pull: { followings: req.user.id, followRequests: req.user.id } });
 
   res.status(200).json({ success: true, message: "User blocked" });
 };
@@ -50,6 +54,15 @@ export const createReport = async (req: express.Request | any, res: express.Resp
     return res.status(400).json({ success: false, message: "targetType, targetId and reason are required" });
   }
 
+  const targetExists = targetType === "post"
+    ? await Post.exists({ _id: targetId })
+    : targetType === "comment"
+      ? await Comment.exists({ _id: targetId })
+      : await User.exists({ _id: targetId });
+  if (!targetExists) {
+    return res.status(404).json({ success: false, message: "Reported item not found" });
+  }
+
   try {
     await Report.create({
       reporter: req.user.id,
@@ -65,4 +78,33 @@ export const createReport = async (req: express.Request | any, res: express.Resp
   }
 
   res.status(201).json({ success: true, message: "Report submitted" });
+};
+
+export const listReports = async (req: express.Request | any, res: express.Response) => {
+  const status = req.query.status;
+  const allowedStatuses = ["open", "reviewing", "resolved", "dismissed"];
+  if (status && !allowedStatuses.includes(status)) {
+    return res.status(400).json({ success: false, message: "Invalid report status" });
+  }
+  const reports = await Report.find(status ? { status } : {})
+    .populate("reporter", "username avatar")
+    .sort({ createdAt: 1 })
+    .limit(100);
+  res.status(200).json({ success: true, reports });
+};
+
+export const updateReportStatus = async (req: express.Request | any, res: express.Response) => {
+  const { status } = req.body;
+  if (!["reviewing", "resolved", "dismissed"].includes(status)) {
+    return res.status(400).json({ success: false, message: "Invalid report status" });
+  }
+  const report = await Report.findByIdAndUpdate(
+    req.params.reportId,
+    { status },
+    { returnDocument: "after", runValidators: true }
+  );
+  if (!report) {
+    return res.status(404).json({ success: false, message: "Report not found" });
+  }
+  res.status(200).json({ success: true, report });
 };
