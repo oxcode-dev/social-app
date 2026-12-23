@@ -1,7 +1,4 @@
-version: '5.8'
-
 services:
-  # Node.js Application Configuration
   app:
     build: .
     container_name: social_node_app
@@ -14,18 +11,21 @@ services:
       - PORT=8800
       - MONGO_URI=mongodb://mongo:27017/social_media
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
     networks:
       - app-network
 
-  # MongoDB Configuration
   mongo:
-    image: mongo:latest
+    image: mongo:8.0
     container_name: mongodb_db
-    ports:
-      - "27017:27017"
     volumes:
       - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - app-network
 

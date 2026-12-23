@@ -1,49 +1,18 @@
-# ARG NODE_VERSION=25.4.0
+FROM node:22-alpine AS build
 
-# FROM node:${NODE_VERSION}-alpine
-
-# # Use production node environment by default.
-# ENV NODE_ENV production
-
-
-# WORKDIR /usr/src/app
-
-# # Download dependencies as a separate step to take advantage of Docker's caching.
-# # Leverage a cache mount to /root/.npm to speed up subsequent builds.
-# # Leverage a bind mounts to package.json and package-lock.json to avoid having to copy them into
-# # into this layer.
-# RUN --mount=type=bind,source=package.json,target=package.json \
-#     --mount=type=bind,source=package-lock.json,target=package-lock.json \
-#     --mount=type=cache,target=/root/.npm \
-#     npm ci --omit=dev
-
-# # Run the application as a non-root user.
-# USER node
-
-# # Copy the rest of the source files into the image.
-# COPY . .
-
-# # Expose the port that the application listens on.
-# EXPOSE 8800
-
-# # Run the application.
-# CMD npm run dev
-
-# Use the official lightweight Node.js image
-FROM node:20-alpine
-
-# Set the working directory inside the container
-WORKDIR /usr/src/app
-
-# Copy package files and install dependencies
+WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm ci
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build && npm prune --omit=dev
 
-# Copy the rest of your application code
-COPY . .
-
-# Expose the port your Node.js app runs on
+FROM node:22-alpine AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build --chown=node:node /app/package*.json ./
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+USER node
 EXPOSE 8800
-
-# Command to start your application
-CMD ["npm", "run", "dev"]
+CMD ["node", "dist/index.js"]
