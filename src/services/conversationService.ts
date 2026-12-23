@@ -11,24 +11,37 @@ export const storeMessage = async (userId: string, recipientId: string, text: st
         throw Object.assign(new Error("Recipient not found"), { statusCode: 404 });
     }
     const participantKey = [userId, recipientId].sort().join(":");
-    let conversation;
-    try {
-        conversation = await Conversation.findOneAndUpdate(
+    let conversation = await Conversation.findOneAndUpdate(
+        {
+            $or: [
+                { participantKey },
+                { recipients: [userId, recipientId] },
+                { recipients: [recipientId, userId] },
+            ],
+        },
+        { $set: { participantKey, latestMessage: text, lastActivity: new Date() } },
+        { returnDocument: "after" }
+    );
+
+    if (!conversation) {
+        try {
+            conversation = await Conversation.findOneAndUpdate(
             { participantKey },
             {
                 $set: { latestMessage: text, lastActivity: new Date() },
                 $setOnInsert: { recipients: [userId, recipientId], participantKey },
             },
             { returnDocument: "after", upsert: true }
-        );
-    } catch (error: any) {
-        if (error.code !== 11000) throw error;
-        conversation = await Conversation.findOneAndUpdate(
-            { participantKey },
-            { $set: { latestMessage: text, lastActivity: new Date() } },
-            { returnDocument: "after" }
-        );
-        if (!conversation) throw error;
+            );
+        } catch (error: any) {
+            if (error.code !== 11000) throw error;
+            conversation = await Conversation.findOneAndUpdate(
+                { participantKey },
+                { $set: { latestMessage: text, lastActivity: new Date() } },
+                { returnDocument: "after" }
+            );
+            if (!conversation) throw error;
+        }
     }
 
     const chat = new Chat({
