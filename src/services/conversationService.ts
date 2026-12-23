@@ -45,7 +45,7 @@ export const fetchAllConversations = async (userId: string) => {
     })
     .populate({
         path: "recipients",
-        select: "username id first_name last_name avatar email",
+        select: "username id first_name last_name avatar",
         options: { limit: 2 }
     })
     .sort({

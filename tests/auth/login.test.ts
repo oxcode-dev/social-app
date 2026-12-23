@@ -53,4 +53,13 @@ describe("Login", () => {
 
     });
 
+    it("issues distinct tokens for logins in the same second", async () => {
+        const first = await request(app).post(endpoint).send(payload);
+        const second = await request(app).post(endpoint).send(payload);
+
+        expect(first.status).toBe(201);
+        expect(second.status).toBe(201);
+        expect(second.body.token).not.toBe(first.body.token);
+    });
+
 });

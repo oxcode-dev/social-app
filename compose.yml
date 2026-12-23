@@ -7,9 +7,9 @@ services:
     env_file:
       - .env
     environment:
-      - NODE_ENV=development
-      - PORT=8800
-      - MONGO_URI=mongodb://mongo:27017/social_media
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 8800
+      MONGO_URI: mongodb://mongo:27017/social_media
     depends_on:
       mongo:
         condition: service_healthy

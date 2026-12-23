@@ -50,7 +50,7 @@ describe("Password reset", () => {
             });
 
         expect(response.status).toBe(400);
-        expect(response.body.message).toBe("OTP has expired");
+        expect(response.body.message).toBe("Invalid or expired password reset code");
     });
 
     it("resets the password using a valid OTP", async () => {
