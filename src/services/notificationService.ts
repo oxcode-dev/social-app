@@ -30,8 +30,9 @@ export const createNotification = async({
     const populated = await Notification.findById(notification._id)
         .populate("sender","username profilePic");
 
-    // io.to(recipient.toString())
-    //     .emit("notification", populated);
+    if (io && typeof io !== "boolean") {
+        io.to(`user:${String(recipient)}`).emit("notification", populated);
+    }
 
 };
 

@@ -15,6 +15,9 @@ import { Server } from "socket.io";
 import { pathToFileURL } from "url";
 import { handleError, handleUnknownRoute } from "./middlewares/handleErrors.ts";
 import { logger, isTestEnvironment } from "./config/logger.ts";
+import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "./config/index.ts";
+import { User } from "./models/user.ts";
 
 const app: Application = express();
 const httpServer = http.createServer(app);
@@ -23,6 +26,24 @@ const io = new Server(httpServer, {
     origin: (process.env.CLIENT_URL || "http://localhost:3000").split(','),
     credentials: true,
   },
+});
+
+io.use(async (socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (typeof token !== "string" || !token) {
+    return next(new Error("Authentication required"));
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as { id?: string };
+    if (!decoded.id || !(await User.exists({ _id: decoded.id }))) {
+      return next(new Error("Invalid authentication token"));
+    }
+    socket.data.userId = decoded.id;
+    next();
+  } catch {
+    next(new Error("Invalid authentication token"));
+  }
 });
 
 app.disable("x-powered-by");
@@ -99,7 +120,7 @@ app.use(handleUnknownRoute);
 app.use(handleError);
 
 io.on("connection", (socket) => {
-  SocketServer(socket);
+  SocketServer(socket, io);
 });
 
 export const startServer = async () => {
