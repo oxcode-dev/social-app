@@ -2,6 +2,7 @@ import { Post } from "../models/post.ts"
 import { User } from "../models/user.ts"
 import { type IPost } from "../types/index.ts"
 import { createNotification } from "./notificationService.ts"
+import { canViewUserContent } from "./relationshipService.ts";
 
 export const storePost = async (data: Pick<IPost, 'caption' | 'image' | 'postedBy'>) => {
     return await Post.create(data)
@@ -90,6 +91,10 @@ export const likeUnlikePostSystem = async (postId: string, userId: string, io?: 
         return { error: true, message: "Post not found!" };
     }
 
+    if (!(await canViewUserContent(existingPost.postedBy.toString(), userId))) {
+        return { error: true, message: "Post not found!" };
+    }
+
     const alreadyLiked = existingPost.likes.some((id) => id.toString() === userId);
 
     if (alreadyLiked) {
@@ -123,6 +128,10 @@ export const saveUnsavePostSystem = async (postId: string, userId: string) => {
     const post = await Post.findById(postId);
 
     if (!post) {
+        return { error: true, message: "Post not found!" };
+    }
+
+    if (!(await canViewUserContent(post.postedBy.toString(), userId))) {
         return { error: true, message: "Post not found!" };
     }
 

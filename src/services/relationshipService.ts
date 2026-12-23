@@ -1,13 +1,15 @@
 import { Block, Mute } from "../models/moderation.ts";
 import { User } from "../models/user.ts";
 
-export const usersAreBlocked = async (firstUserId: string, secondUserId: string) =>
-  Boolean(await Block.exists({
+export const usersAreBlocked = async (firstUserId: string, secondUserId: string) => {
+  if (!firstUserId || !secondUserId) return false;
+  return Boolean(await Block.exists({
     $or: [
       { blocker: firstUserId, blocked: secondUserId },
       { blocker: secondUserId, blocked: firstUserId },
     ],
   }));
+};
 
 export const getVisibleFeedAuthorIds = async (userId: string) => {
   const user = await User.findById(userId).select("followings");
