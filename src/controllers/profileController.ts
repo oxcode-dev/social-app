@@ -95,7 +95,12 @@ export const changePassword = async (req: RequestWithUser, res: express.Response
         return res.status(404).json({ message: 'User not found' })
     }
     
-    const { password } = req.body;
+    const { current_password, password } = req.body;
+
+    const currentPasswordMatches = await bcrypt.compare(current_password, user.password);
+    if (!currentPasswordMatches) {
+        return res.status(400).json({ success: false, message: "Current password is incorrect" });
+    }
 
     const hashedPassword = await bcrypt.hash(password, 12);
 

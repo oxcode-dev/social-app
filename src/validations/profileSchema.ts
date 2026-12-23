@@ -9,6 +9,7 @@ export const userDetailsSchema = z.object({
 })
 
 export const changePasswordSchema = z.object({
+    current_password: z.string().min(1, "Current password is required"),
     password: z.string().min(6, "Password must be at least 6 characters")
         .regex(
             /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{6,}$/,
