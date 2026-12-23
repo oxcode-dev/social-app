@@ -1,7 +1,7 @@
 import { sendMail } from "../helpers/mailer.ts";
 import { CLIENT_URL, EMAIL_SMTP_USERNAME } from "./index.ts";
 
-export const PasswordResetMail = async (email: string, otpCode: number) => {
+export const PasswordResetMail = async (email: string, otpCode: string) => {
     return await sendMail(
         EMAIL_SMTP_USERNAME,
         email,

@@ -89,8 +89,8 @@ describe("Password reset", () => {
             .post("/api/password/forgot")
             .send({ email: account.payload.email });
 
-        expect(response.status).toBe(201);
-        expect(response.body.message).toBe("Password reset OTP sent successfully! Please check your email.");
+        expect(response.status).toBe(202);
+        expect(response.body.message).toBe("If the account exists, a password reset code will be sent.");
     });
 
     it("creates a reset OTP for an existing account", async () => {
@@ -100,7 +100,7 @@ describe("Password reset", () => {
             .post("/api/password/forgot")
             .send({ email: account.payload.email });
 
-        expect(response.status).toBe(201);
+        expect(response.status).toBe(202);
 
         const otp = await OtpCode.findOne({ email: account.payload.email });
         expect(otp).not.toBeNull();

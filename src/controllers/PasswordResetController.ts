@@ -28,10 +28,10 @@ export const forgotPassword = async (req: express.Request, res: express.Response
 
     let data = {
         status: "success",
-        message: "Password reset OTP sent successfully! Please check your email.",
+        message: "If the account exists, a password reset code will be sent.",
     }
 
-    return res.status(201).send(data);
+    return res.status(202).send(data);
 }
 
 export const resetPassword = async (req: express.Request, res: express.Response) => {
