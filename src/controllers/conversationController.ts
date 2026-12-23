@@ -15,6 +15,7 @@ export const sendMessage = async (req: any, res: express.Response) => {
     }
 
     const chat = await storeMessage(auth.id, recipient, text.trim());
+    req.app.get("io").to(`user:${recipient}`).emit("receive-message", chat);
 
     await createNotification({
         io: req.app.get("io"),
