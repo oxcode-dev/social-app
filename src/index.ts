@@ -20,6 +20,7 @@ import { JWT_SECRET } from "./config/index.ts";
 import { User } from "./models/user.ts";
 import mongoose from "mongoose";
 import { httpRequestDuration } from "./config/metrics.ts";
+import { closeRedis } from "./config/redis.ts";
 
 const app: Application = express();
 const httpServer = http.createServer(app);
@@ -145,6 +146,15 @@ io.on("connection", (socket) => {
 
 export const startServer = async () => {
   await connectDB();
+
+  const shutdown = async (signal: string) => {
+    logger.info({ signal }, "Graceful shutdown started");
+    await new Promise<void>((resolve) => io.close(() => resolve()));
+    await Promise.all([mongoose.disconnect(), closeRedis()]);
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
+  process.once("SIGINT", () => void shutdown("SIGINT"));
 
   const PORT: number = Number(process.env.PORT) || 8888;
   return httpServer.listen(PORT, "0.0.0.0", () => {
