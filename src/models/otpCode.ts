@@ -28,5 +28,6 @@ const otpCodeSchema = new Schema<IOtpCode>({
 
 otpCodeSchema.set('toObject', { virtuals: true });
 otpCodeSchema.set('toJSON', { virtuals: true });
+otpCodeSchema.index({ expires_at: 1 }, { expireAfterSeconds: 0 });
 
 export const OtpCode = mongoose.model('social_OtpCode', otpCodeSchema);

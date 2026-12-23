@@ -10,8 +10,8 @@ export const sendMessage = async (req: any, res: express.Response) => {
     const auth = req?.user;
     const { recipient, text } = req.body;
 
-    if (!recipient || typeof text !== "string" || !text.trim()) {
-        return res.status(400).json({ success: false, message: "Recipient and text are required." });
+    if (!recipient || typeof text !== "string" || !text.trim() || text.length > 5000) {
+        return res.status(400).json({ success: false, message: "Recipient and text (1-5000 characters) are required." });
     }
 
     const chat = await storeMessage(auth.id, recipient, text.trim());

@@ -41,12 +41,14 @@ describe("Profile operations", () => {
         const account = await registerTestUser("passwordchange");
 
         const mismatch = await authPost(account.token, "/api/profile/change-password", {
+            current_password: "Password123!",
             password: "NewPassword123!",
             confirm_password: "Different123!",
         });
         expect(mismatch.status).toBe(400);
 
         const changed = await authPost(account.token, "/api/profile/change-password", {
+            current_password: "Password123!",
             password: "NewPassword123!",
             confirm_password: "NewPassword123!",
         });
