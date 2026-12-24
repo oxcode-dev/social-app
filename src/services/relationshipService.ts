@@ -11,15 +11,20 @@ export const usersAreBlocked = async (firstUserId: string, secondUserId: string)
   }));
 };
 
-export const getVisibleFeedAuthorIds = async (userId: string) => {
+export const getVisibleFeedAuthorIds = async (userId: string, includePublic = false) => {
   const user = await User.findById(userId).select("followings");
   if (!user) return [];
 
-  const candidateIds = [userId, ...user.followings.map((id) => id.toString())];
+  const candidateIds = new Set([userId, ...user.followings.map((id) => id.toString())]);
+  if (includePublic) {
+    const publicUsers = await User.find({ isPrivate: false }).select("_id").lean();
+    for (const publicUser of publicUsers) candidateIds.add(publicUser._id.toString());
+  }
+  const visibleCandidates = [...candidateIds];
   const blocked = await Block.find({
     $or: [
-      { blocker: userId, blocked: { $in: candidateIds } },
-      { blocked: userId, blocker: { $in: candidateIds } },
+      { blocker: userId, blocked: { $in: visibleCandidates } },
+      { blocked: userId, blocker: { $in: visibleCandidates } },
     ],
   }).select("blocker blocked");
   const hiddenIds = new Set<string>();
@@ -27,10 +32,10 @@ export const getVisibleFeedAuthorIds = async (userId: string) => {
     hiddenIds.add(relation.blocker.toString() === userId ? relation.blocked.toString() : relation.blocker.toString());
   }
 
-  const muted = await Mute.find({ muter: userId, muted: { $in: candidateIds } }).select("muted");
+  const muted = await Mute.find({ muter: userId, muted: { $in: visibleCandidates } }).select("muted");
   for (const relation of muted) hiddenIds.add(relation.muted.toString());
 
-  return candidateIds.filter((id) => id === userId || !hiddenIds.has(id));
+  return visibleCandidates.filter((id) => id === userId || !hiddenIds.has(id));
 };
 
 export const canViewUserContent = async (authorId: string, viewerId: string) => {

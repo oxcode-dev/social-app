@@ -35,7 +35,7 @@ export const createPost = async (req: RequestWithUser, res: express.Response) =>
 export const getPosts = async (req: RequestWithUser & PaginationType, res: express.Response) => {
     const { page, limit, skip } = req as PaginationType;
 
-    const authorIds = await getVisibleFeedAuthorIds(req.user.id);
+    const authorIds = await getVisibleFeedAuthorIds(req.user.id, true);
     const totalCount = await countPostsByAuthors(authorIds);
     const posts = await fetchPostsByAuthors(authorIds, skip, limit);
 
