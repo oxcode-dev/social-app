@@ -2,9 +2,10 @@
 
 import { type IOtpCode, OtpCode } from "../models/otpCode.ts";
 import crypto from "crypto";
+import { JWT_SECRET } from "../config/index.ts";
 
 export const hashOtpCode = (code: string | number) =>
-    crypto.createHash("sha256").update(String(code)).digest("hex");
+    crypto.createHmac("sha256", JWT_SECRET).update(String(code)).digest("hex");
 
 export const fetchOtpCodeByEmailAndOtp = async (email: string, otp: string | number) => {
     return await OtpCode.findOne({ email, code: hashOtpCode(otp) } );
